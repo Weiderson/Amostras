@@ -1,6 +1,6 @@
 # Amostras — Sistema de gestão em Blazor
 
-![Amostras — Sistema de gestão em Blazor](banner-amostras.png)
+<img src="banner-amostras.png" alt="Amostras — Sistema de gestão em Blazor" width="560" />
 
 Sistema de gestão de amostras desenvolvido com **Blazor e .NET 8**. O aplicativo permite cadastrar amostras, acompanhar o status de cada registro e consultar relatórios. O repositório também inclui uma API REST para acessar esses dados.
 
