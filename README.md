@@ -1,70 +1,57 @@
-# Aplicativo de Amostras Blazor 8 + API de Amostras .Net 8 + Aplicativo de Testes
+# Amostras — Sistema de gestão em Blazor
 
-<img width="1655" height="937" alt="Amostras" src="https://github.com/user-attachments/assets/ca347ff0-9b7f-457c-b944-43e8ab8b8bca" />
-<br /><br />
-<img width="1651" height="931" alt="Status" src="https://github.com/user-attachments/assets/9a3cd8b2-f251-466c-9146-baf2d062c484" />
-<br /><br />
-<img width="1649" height="933" alt="Relatorio1" src="https://github.com/user-attachments/assets/cca159c3-fe17-48be-ba62-7138da75012b" />
-<br /><br />
-<img width="1497" height="295" alt="Relatorio2" src="https://github.com/user-attachments/assets/2139ab58-7770-42b8-ba55-cf48d929bee9" />
-<br /><br />
-<img width="1695" height="993" alt="Api" src="https://github.com/user-attachments/assets/024c35d0-10e1-4a15-b348-7b5135ee39e5" />
+Sistema de gestão de amostras desenvolvido com **Blazor e .NET 8**. O aplicativo permite cadastrar amostras, acompanhar o status de cada registro e consultar relatórios. O repositório também inclui uma API REST para acessar esses dados.
 
-### RECURSOS
-+ DTOs
-+ Repository+ 
-+ Autenticação e Autorização (JWT)
-+ Versionamento
+[Ver a tela de amostras](https://github.com/user-attachments/assets/ca347ff0-9b7f-457c-b944-43e8ab8b8bca) · [Ver o relatório](https://github.com/user-attachments/assets/cca159c3-fe17-48be-ba62-7138da75012b)
 
-### VERSÕES
-+ .NET 8.0
-+ ENTITY FRAMEWORK CORE 8
-+ Swagger
-+ JWT
-+ XUNIT
-+ SQL Server 2022
-+ Visual Studio 2022
+## O que o sistema faz
 
-### INFORMAÇÕES GERAIS
-+ Atentar para uso corretor do token de autenticação. (usar a palavra Bearer + token)
-+ Antentar para o nome do status "FINALIZADA" na qual a consulta padrão está setadda.
-+ O comportamento de exclusão está configurado para: em cascata.
+- Cadastra e gerencia amostras com códigos únicos.
+- Mantém os status usados no acompanhamento das amostras.
+- Exibe um relatório com busca geral. Ao abrir, o relatório mostra as amostras finalizadas recebidas nos últimos 30 dias.
+- Disponibiliza uma API versionada, com autenticação JWT e documentação no Swagger.
 
-### COMANDO PARA EF MIGRATIONS
-+ Executar na APP para criar a estrutura de dados
+## Estrutura do repositório
 
-### SCRIPTS SQL
-+ Dentro da Pasta Script da AppAmostras
+| Projeto | Responsabilidade |
+|---|---|
+| `AppAmostras` | Interface em Blazor, acesso ao banco e autenticação com ASP.NET Core Identity. |
+| `ApiAmostras` | API em ASP.NET Core para amostras, status e contas de usuário. |
+| `AppAmostras.Teste` | Projeto de testes com xUnit e bUnit. |
 
-### USUÁRIO DE TESTE PARA ACESSO
-+ Login: teste1@teste.com
-+ Senha: Teste789@
+## Executar localmente
 
-### RELATÓRIO
-+ Global (Com unico campo para filtrar todas as colunas)
-+ A consulta padrão  já está filtrada pelos ultimos 30 dias e status de finalizadas.
-+ Possui botão resetar para exibir todos os registro.
+Você precisa do **SDK .NET 8**, de uma instância do **SQL Server** e da ferramenta `dotnet ef` da série 8.x.
 
-### AMOSTRAS
-+ Será possível incluir registros sem repetição do Código.
+Configure `ConnectionStrings__DefaultConnection` com a conexão do seu banco local. O aplicativo e a API leem essa configuração. Para iniciar a API, configure também `Jwt__Key` com uma chave de desenvolvimento.
 
-### STATUS
-+ Será possível incluir registros sem repetição da Descrição. 
+A partir da raiz do repositório, aplique as migrações do aplicativo:
 
-### USUARIOS
-+ Crud no APP
-+ Cadastro e login na API
+```powershell
+dotnet ef database update --project AppAmostras/AppAmostras.csproj
+```
 
-### LINKS EXTERNOS
+Depois, execute cada projeto em um terminal:
 
-+ VISUAL STUDIO
-https://visualstudio.microsoft.com/pt-br/downloads/
+```powershell
+dotnet run --project AppAmostras/AppAmostras.csproj --launch-profile https
+```
 
-### AUTOR
-<ins>WEIDERSON MENDES QUEIROZ - ANALISTA DESENVOLVEDOR .NET</ins>
+```powershell
+dotnet run --project ApiAmostras/ApiAmostras.csproj --launch-profile https
+```
 
-+ LINKDIN
-www.linkedin.com/in/weiderson
+Com os perfis HTTPS, o [aplicativo Blazor](https://localhost:7036) abre na porta `7036` e o [Swagger da API](https://localhost:7141/swagger) na porta `7141`.
 
-+ EMAIL
-weidersn@protonmail.com
+## Testes
+
+```powershell
+dotnet test AppAmostras.Teste/AppAmostras.Teste.csproj
+```
+
+## Autor
+
+**Weiderson Mendes Queiroz - Analista Desenvolvedor .NET**
+
+- [LinkedIn](https://www.linkedin.com/in/weiderson)
+- [E-mail](mailto:weidersn@protonmail.com)
