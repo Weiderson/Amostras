@@ -1,0 +1,25 @@
+#components-reconnect-modal {
+    position: fixed;
+    inset: auto 1rem 1rem;
+    z-index: 1100;
+    display: none;
+    max-width: 36rem;
+    margin-inline: auto;
+}
+
+#components-reconnect-modal.components-reconnect-show,
+#components-reconnect-modal.components-reconnect-failed,
+#components-reconnect-modal.components-reconnect-rejected {
+    display: block;
+}
+
+#components-reconnect-modal .reconexao-falhou,
+#components-reconnect-modal.components-reconnect-failed .reconectando,
+#components-reconnect-modal.components-reconnect-rejected .reconectando {
+    display: none;
+}
+
+#components-reconnect-modal.components-reconnect-failed .reconexao-falhou,
+#components-reconnect-modal.components-reconnect-rejected .reconexao-falhou {
+    display: inline;
+}

@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AppAmostras\AppAmostras.csproj" />
+    <ProjectReference Include="..\ApiAmostras\ApiAmostras.csproj" />
   </ItemGroup>
 
   <ItemGroup>

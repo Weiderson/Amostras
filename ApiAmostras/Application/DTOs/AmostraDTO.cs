@@ -1,4 +1,4 @@
-﻿using ApiAmostras.Domain.Model;
+using ApiAmostras.Domain.Model;
 using System.ComponentModel.DataAnnotations;
 
 namespace ApiAmostras.Application.DTOs
@@ -7,7 +7,10 @@ namespace ApiAmostras.Application.DTOs
     {      
         public int Id { get; set; }
 
+        public byte[]? Versao { get; set; }
+
         [MinLength(7, ErrorMessage = "O código da amostra deve ter 7 caracteres")]
+        [MaxLength(450, ErrorMessage = "O código da amostra deve ter no máximo 450 caracteres")]
         [RegularExpression(@"^[A-Z0-9]+$", ErrorMessage = "O código da amostra deve conter apenas letras maiúsculas e números")]
         public string Codigo { get; set; } = null!;
 
@@ -19,7 +22,27 @@ namespace ApiAmostras.Application.DTOs
         [DisplayFormat(DataFormatString = "{0:d}")]
         public DateTime DataRecebimento { get; set; } = DateTime.Now;
 
-        public int StatusId { get; set; }        
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione um status para a amostra.")]
+        public int StatusId { get; set; }
+
+        internal Amostra ParaModelo() => new()
+        {
+            Id = Id,
+            Codigo = Codigo,
+            Descricao = Descricao,
+            DataRecebimento = DataRecebimento,
+            StatusId = StatusId
+        };
+
+        internal static AmostraDTO DoModelo(Amostra amostra) => new()
+        {
+            Id = amostra.Id,
+            Codigo = amostra.Codigo,
+            Descricao = amostra.Descricao,
+            DataRecebimento = amostra.DataRecebimento,
+            StatusId = amostra.StatusId,
+            Versao = amostra.Versao
+        };
        
     }
 }

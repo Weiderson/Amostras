@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace AppAmostras.Data
 {
-    // Add profile data for application users by adding properties to the ApplicationUser class
+    // Dados adicionais de perfil podem ser declarados nesta classe.
     public class ApplicationUser : IdentityUser
     {
     }

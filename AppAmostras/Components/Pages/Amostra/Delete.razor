@@ -1,17 +1,16 @@
 ﻿@page "/amostras/delete/{id:int}"
-@using AppAmostras.Data
 @using AppAmostras.Models
 @using AppAmostras.Repositories
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.EntityFrameworkCore
-@inject ApplicationDbContext Db
+@using AppAmostras.Services
 @inject NavigationManager NavigationManager
+@inject AvisosDeRegistro Avisos
 @inject IAmostraRepository AmostraRepository
 @attribute [Authorize]
 @if (amostra is null)
 {
     <p class="text-center">
-        <em>Amostra não encontrado</em>
+        <em>Amostra não encontrada</em>
     </p>
 }
 else
@@ -19,34 +18,45 @@ else
     <h4>Excluir Registro</h4>
     <hr />
     <p>Confirma a exclusão do registro?</p>
-    <EditForm Model="@amostra" OnValidSubmit="OnValidSubmitAsync">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
-        <button type="submit" class="btn btn-danger">Excluir</button>
-        <a href="/amostras" class="btn btn-light">Cancelar</a>
-    </EditForm>
+    <button type="button" class="btn btn-danger" @onclick="ExcluirAsync" disabled="@excluindo">Excluir</button>
+    <a href="/amostras" class="btn btn-light">Cancelar</a>
     <hr />
 }
 @code {
 
     public Amostra? amostra { get; set; }
+    private bool excluindo;
 
     [Parameter]
     public int Id { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        amostra = await Db.Amostras.FirstOrDefaultAsync(s => s.Id == Id);
+        amostra = await AmostraRepository.GetIdAsync(Id);
         if (amostra is null)
         {
             NavigationManager.NavigateTo("notfound");
         }
     }
 
-    public async Task OnValidSubmitAsync()
-    {        
-        AmostraRepository.DeleteAsync(amostra);
-        NavigationManager.NavigateTo("amostras");
+    private async Task ExcluirAsync()
+    {
+        var registro = amostra;
+        if (excluindo || registro is null)
+        {
+            return;
+        }
+
+        excluindo = true;
+        try
+        {
+            await AmostraRepository.DeleteAsync(registro.Id);
+            Avisos.Mostrar("/amostras", OperacaoRegistro.Exclusao);
+            NavigationManager.NavigateTo("/amostras");
+        }
+        finally
+        {
+            excluindo = false;
+        }
     }
 }
-

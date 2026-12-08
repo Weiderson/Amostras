@@ -1,3 +1,4 @@
+using Amostras.Shared;
 using AppAmostras.Components;
 using AppAmostras.Components.Account;
 using AppAmostras.Data;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Registra os serviços da aplicação.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -18,6 +19,7 @@ builder.Services.AddScoped<IdentityUserAccessor>();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 builder.Services.AddScoped<IArquivoService, ArquivoService>();
+builder.Services.AddScoped<AvisosDeRegistro>();
 builder.Services.AddScoped<IStatusRepository, StatusRepository>();
 builder.Services.AddScoped<IAmostraRepository, AmostraRepository>();
 
@@ -31,22 +33,29 @@ builder.Services.AddAuthentication(options =>
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 //builder.Services.AddQuickGridEntityFrameworkAdapter();
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+    {
+        options.SignIn.RequireConfirmedAccount = true;
+        options.User.RequireUniqueEmail = true;
+    })
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<ErrosDeConta>()
+    .AddUserStore<ContaComEmailUnico<ApplicationUser, ApplicationDbContext>>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
-builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+builder.Services.AddAmostrasEmail<ApplicationUser>(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
+app.UseRequestLocalization("pt-BR");
 
-// Configure the HTTP request pipeline.
+// Configura o processamento das requisições HTTP.
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -54,9 +63,8 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    // O prazo padrão do HSTS é de 30 dias. Consulte https://aka.ms/aspnetcore-hsts para configurar a produção.
     app.UseHsts();
-    app.UseMigrationsEndPoint();
 }
 
 app.UseHttpsRedirection();
@@ -67,7 +75,7 @@ app.UseAntiforgery();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-// Add additional endpoints required by the Identity /Account Razor components.
+// Registra as rotas usadas pelas páginas de conta.
 app.MapAdditionalIdentityEndpoints();
 
 //app.MapRazorPages();

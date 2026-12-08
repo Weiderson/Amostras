@@ -1,38 +1,63 @@
-﻿using AppAmostras.Data;
+using Amostras.Shared;
+using AppAmostras.Data;
 using AppAmostras.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace AppAmostras.Repositories
+namespace AppAmostras.Repositories;
+
+public class StatusRepository(IDbContextFactory<ApplicationDbContext> factory) : IStatusRepository
 {
-    public class StatusRepository : IStatusRepository
+    public async Task<IEnumerable<Status>> GetAllAsync()
     {
-        private readonly ApplicationDbContext _Db;
-        public StatusRepository(ApplicationDbContext Db)
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Status.AsNoTracking().OrderBy(s => s.Descricao).ToListAsync();
+    }
+
+    public async Task<Status?> GetIdAsync(int id)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Status.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+    }
+
+    public async Task CreateAsync(Status status)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        db.Status.Add(status);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task UpdateAsync(Status status)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var atual = await db.Status.FindAsync(status.Id)
+            ?? throw new DbUpdateConcurrencyException();
+        if (!atual.Versao.AsSpan().SequenceEqual(status.Versao))
         {
-            _Db = Db;
+            throw new DbUpdateConcurrencyException();
         }
-        public async Task<IEnumerable<Status>> GetAllAsync()
+
+        db.Entry(atual).Property(a => a.Versao).OriginalValue = status.Versao;
+        atual.Descricao = status.Descricao;
+        atual.FinalizaAmostra = status.FinalizaAmostra;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        if (await db.Amostras.AnyAsync(a => a.StatusId == id))
         {
-            return await _Db.Status.OrderBy(o => o.Descricao).ToListAsync();
+            return false;
         }
-        public async Task<Status?> GetIdAsync(int Id)
+
+        try
         {
-            return await _Db.Status.FirstOrDefaultAsync(m => m.Id == Id);
+            await db.Status.Where(s => s.Id == id).ExecuteDeleteAsync();
+            return true;
         }
-        public async Task CreateAsync(Status status)
+        catch (Exception ex) when (SqlServerErrors.IsStatusReference(ex))
         {
-            await _Db.Status.AddAsync(status);
-            await _Db.SaveChangesAsync();
-        }
-        public async Task UpdateAsync(Status status)
-        {
-            _Db.Status.Update(status);
-            await _Db.SaveChangesAsync();
-        }
-        public async Task DeleteAsync(Status status)
-        {
-            _Db.Status.Remove(status);
-            await _Db.SaveChangesAsync();
+            return false;
         }
     }
 }

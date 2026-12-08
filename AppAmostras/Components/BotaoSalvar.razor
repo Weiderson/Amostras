@@ -1,0 +1,20 @@
+<button type="submit" class="btn btn-primary" disabled="@(!interativo || Ocupado)">@ChildContent</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = default!;
+
+    [Parameter]
+    public bool Ocupado { get; set; }
+
+    private bool interativo;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            interativo = true;
+            StateHasChanged();
+        }
+    }
+}

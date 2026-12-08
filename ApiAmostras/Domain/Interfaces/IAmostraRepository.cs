@@ -9,6 +9,6 @@ namespace ApiAmostras.Domain.Interfaces
         Task<Amostra?> GetIdAsync(int id);
         Task<RespostaGeral> CreateAsync(Amostra amostra);
         Task<RespostaGeral> UpdateAsync(Amostra amostra);
-        Task<RespostaGeral> DeleteAsync(Amostra amostra);
+        Task<RespostaGeral> DeleteAsync(int id);
     }
 }

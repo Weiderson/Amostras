@@ -1,16 +1,11 @@
 ﻿@page "/amostras/relatorio"
 @inject IAmostraRepository AmostraRepository
 @inject IArquivoService ArquivoService
-@inject ApplicationDbContext Db
 @inject IJSRuntime JSRuntime
-@inject NavigationManager NavigationManager
 @using AppAmostras.Repositories
 @using AppAmostras.Services
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Mvc
-@using Microsoft.EntityFrameworkCore
 @using AppAmostras.Models
-@using AppAmostras.Data
 @using System.Text
 @attribute [Authorize]
 
@@ -21,13 +16,13 @@
 <table width="100%" cellspacing="0">
     <tr>
         <td style="width:43%;">
-            <button class="form-control btn btn-light" @onclick="ResutautrarLista">Exibe Lista de Amostras</button>
+            <button class="form-control btn btn-light" @onclick="CarregarTodasAsync">Ver todas as amostras</button>
         </td>
         <td style="width:43%;">
-            <button class="form-control btn btn-light" @onclick="ResutautrarLista30">Exibe Lista de Amostras Finalizadas (30 dias)</button>
+            <button class="form-control btn btn-light" @onclick="CarregarFinalizadasAsync">Ver finalizadas nos últimos 30 dias</button>
         </td>
         <td style="width:16%;">
-            <button class="form-control btn btn-secondary" @onclick="ExportToHtml">Baixar Relatório</button>
+            <button class="form-control btn btn-secondary" @onclick="ExportToHtml">Baixar relatório</button>
         </td>
     </tr>
 </table>
@@ -45,7 +40,7 @@
                 <th style=" border: 1px groove #f0f2f0; padding: 1px; text-align: left; background-color: #f2f2f2;">Id</th>
                 <th style=" border: 1px groove #f0f2f0; padding: 1px; text-align: left; background-color: #f2f2f2;">Código da Amostra</th>
                 <th style=" border: 1px groove #f0f2f0; padding: 1px; text-align: left; background-color: #f2f2f2;">Descrição</th>
-                <th style=" border: 1px groove #f0f2f0; padding: 1px; text-align: left; background-color: #f2f2f2;">Data Recebimento</th>
+                <th style=" border: 1px groove #f0f2f0; padding: 1px; text-align: left; background-color: #f2f2f2;">Data de recebimento</th>
                 <th style=" border: 1px groove #f0f2f0; padding: 1px; text-align: left; background-color: #f2f2f2;">Status</th>
             </tr>
         </thead>
@@ -68,20 +63,9 @@
 
 @code {
     public IEnumerable<Amostra> amostras { get; set; } = Enumerable.Empty<Amostra>();
-    public string filtro { get; set; }
+    public string filtro { get; set; } = string.Empty;
     ElementReference Conteudo;
-    private IJSObjectReference? module;
-
-    protected override async Task OnInitializedAsync()
-    {
-        // Carrega a lista de amostras dos 30 ultimos dias com status "Finalizada"
-        amostras = await Db.Amostras.Where(d => d.DataRecebimento > DateTime.Now.Date.AddDays(-30) && d.DataRecebimento < DateTime.Now.Date.AddDays(1)).Include(x => x.Status).OrderBy(o1 => o1.Codigo).ThenBy(o2 => o2.DataRecebimento).ToListAsync();
-        amostras = amostras.Where(s => s.Status.Descricao.ToUpper() == "FINALIZADA");
-        if (amostras is null)
-        {
-            NavigationManager.NavigateTo("notfound");
-        }
-    }
+    protected override Task OnInitializedAsync() => CarregarFinalizadasAsync();
 
     public bool IsVisible(Amostra amostra)
     {
@@ -103,23 +87,10 @@
         return false;
     }
 
-    // Carrega a lista de amostras
-    public async void ResutautrarLista()
-    {
-        amostras = Enumerable.Empty<Amostra>();
-        amostras = await AmostraRepository.GetAllAsync();
-        StateHasChanged();
-    }
+    private async Task CarregarTodasAsync() => amostras = await AmostraRepository.GetAllAsync();
 
-    // Carrega a lista de amostras dos últimos 30 dias com status "Finalizada"
-    public async void ResutautrarLista30()
-    {
-        amostras = Enumerable.Empty<Amostra>();
-        amostras = await AmostraRepository.GetAllAsync30();
-        amostras = amostras.Where(s => s.Status.Descricao.ToUpper() == "FINALIZADA");
-        StateHasChanged();
-    }
-    
+    private async Task CarregarFinalizadasAsync() => amostras = await AmostraRepository.GetFinalizadasRecentesAsync();
+
     // Exporta o relatório de amostras para HTML
     private async Task ExportToHtml()
     {
@@ -131,7 +102,7 @@
         string htmlfinal = sb.ToString();
         var bytes = await ArquivoService.GetBytes(htmlfinal);
         using var stream = new MemoryStream(bytes);
-        var streamRef = new DotNetStreamReference(stream);
+        using var streamRef = new DotNetStreamReference(stream, leaveOpen: true);
         // Chama a função JavaScript para baixar o arquivo (Em App.razor)
         await JSRuntime.InvokeVoidAsync("downloadFileFromStream", "RelatorioAmostras.html", streamRef);
     }

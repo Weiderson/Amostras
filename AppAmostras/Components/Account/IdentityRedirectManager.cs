@@ -26,8 +26,8 @@ namespace AppAmostras.Components.Account
                 uri = navigationManager.ToBaseRelativePath(uri);
             }
 
-            // During static rendering, NavigateTo throws a NavigationException which is handled by the framework as a redirect.
-            // So as long as this is called from a statically rendered Identity component, the InvalidOperationException is never thrown.
+            // Na renderização estática, o Blazor trata a NavigationException de NavigateTo como um redirecionamento.
+            // Em um componente de conta com renderização estática, o método encerra no redirecionamento.
             navigationManager.NavigateTo(uri);
             throw new InvalidOperationException($"{nameof(IdentityRedirectManager)} can only be used during static rendering.");
         }

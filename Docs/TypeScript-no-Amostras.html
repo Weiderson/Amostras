@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TypeScript no Amostras | Guia prático</title>
+<style>
+:root {
+    color-scheme: light;
+    --ink: #132831;
+    --text: #263c44;
+    --muted: #50636d;
+    --line: #d9e5e6;
+    --paper: #fff;
+    --bg: #f3f7f7;
+    --accent: #04635a;
+    --code: #10202d;
+    --mono: "Cascadia Code", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, "Segoe UI", sans-serif; }
+a { color: var(--accent); text-underline-offset: .22em; }
+a:focus-visible, button:focus-visible, pre:focus-visible { outline: 3px solid #18a995; outline-offset: 4px; }
+.largura { width: min(1450px, calc(100% - 74px)); margin-inline: auto; }
+.skip { position: absolute; z-index: 10; transform: translateY(-150%); padding: .6rem 1rem; background: white; }
+.skip:focus { transform: none; }
+.masthead { color: #eafaf5; background: #0e242b; border-bottom: 1px solid #ffffff22; }
+.masthead .largura { display: flex; align-items: center; justify-content: space-between; min-height: 62px; gap: 0.5rem 1rem; }
+.marca { font-weight: 760; letter-spacing: -.015em; }
+.marca span { margin-left: .55rem; color: #b2cac8; font-weight: 480; font-size: .88rem; }
+.link-config { color: #e5fbf5; font-weight: 640; font-size: .88rem; }
+.hero {
+    color: white;
+    background: radial-gradient(ellipse at 90% 15%, #1e645977, transparent 62%),
+        #10343a;
+    border-bottom: 3px solid #36a491;
+}
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: 44px; padding-block: 56px 55px; }
+.hero h1 { font-size: clamp(2.5rem, 5.5vw, 5rem); line-height: .99; letter-spacing: -.062em; margin: 0 0 18px; }
+.hero p { color: #d9eeeb; font-size: clamp(1rem, 1.5vw, 1.17rem); max-width: 35rem; margin: 0; }
+.hero .tecnologia { color: #9ae2d3; }
+.fluxo-resumo { margin: 0; min-width: 0; background: #0f2a31; border: 1px solid #6ca99c62; border-radius: 16px; padding: 15px clamp(13px,2.4vw,26px) 21px; box-shadow: 0 14px 34px #081c264f; }
+.fluxo-resumo figcaption { color: #bad7d2; font-size: .83rem; font-weight: 650; border-bottom: 1px solid #4b746f70; padding-bottom: 10px; margin-bottom: 14px; }
+.fluxo-resumo ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; }
+.fluxo-resumo li { min-width: 0; border-radius: 7px; padding: .5rem .4rem; background: #1b3a42; color: #e3faf5; font: 600 clamp(.66rem,1.15vw,.9rem)/1.35 var(--mono); text-align: center; }
+.fluxo-resumo .seta { background: transparent; padding-inline: 0; color: #8ee3d1; font: 700 1rem system-ui; }
+.documento { display: grid; grid-template-columns: 204px minmax(0,1fr); gap: clamp(28px,4vw,58px); align-items: start; padding-block: 35px 54px; }
+.menu { position: sticky; top: 25px; min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 15px 12px; }
+.menu h2 { font-size: .96rem; margin: 2px 8px 9px; letter-spacing: -.01em; }
+.menu ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.menu a { display: block; font-size: .89rem; color: #345059; text-decoration: none; font-weight: 620; padding: 6px 8px; border-radius: 7px; line-height: 1.4; }
+.menu a:hover, .menu a:focus-visible { background: #e7f4f0; color: #07574f; }
+body:has(#fluxo:target) .menu a[href="#fluxo"], body:has(#script:target) .menu a[href="#script"],
+body:has(#blazor:target) .menu a[href="#blazor"], body:has(#configuracao:target) .menu a[href="#configuracao"],
+body:has(#ganhos:target) .menu a[href="#ganhos"] { background: #dcefe9; color: #095a51; }
+main { min-width: 0; }
+section { scroll-margin-top: 22px; margin: 0 0 37px; }
+section + section { padding-top: 27px; border-top: 1px solid var(--line); }
+section:last-child { margin-bottom: 0; }
+h2 { font-size: clamp(1.55rem, 3vw, 2.33rem); line-height: 1.15; letter-spacing: -.045em; margin: 0 0 11px; color: var(--ink); }
+h3 { color: var(--ink); line-height: 1.25; font-size: 1.07rem; margin: 0 0 8px; letter-spacing: -.012em; }
+p { margin: 0 0 12px; }
+.intro { max-width: 76ch; color: var(--muted); }
+.rota { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; list-style: none; margin: 19px 0 0; padding: 0; }
+.rota li, .guia-card { min-width: 0; background: var(--paper); border: 1px solid var(--line); padding: 15px 16px; border-radius: 11px; }
+.rota li { border-top: 3px solid #55aa98; }
+.rota span { color: var(--muted); display: block; margin-top: .4rem; font-size: .9rem; }
+.rota code, .inline { font: .9em var(--mono); padding: .14em .33em; border-radius: .3em; background: #e6f1ee; color: #104e49; overflow-wrap: anywhere; }
+.duas { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; align-items: stretch; margin-top: 16px; }
+.duas article { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); padding: 14px; display: flex; flex-direction: column; }
+.duas .pos { border-top: 3px solid #3aa58e; padding-top: 12px; }
+.duas .pos h3 { color: var(--accent); }
+.duas p { color: var(--muted); font-size: .92rem; min-height: 2.95rem; }
+.code { min-width: 0; background: var(--code); color: #edf6ff; border: 1px solid #2a4351; border-radius: 9px; overflow: hidden; margin: 8px 0 10px; }
+.duas .code { flex: 1; margin-bottom: 0; }
+.codebar { padding: 7px 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; font: 620 .81rem/1.4 system-ui, sans-serif; min-width: 0; background: #1a313f; border-bottom: 1px solid #35515e; color: #e0efef; }
+.codebar span { overflow-wrap: anywhere; }
+.codebar button { flex: none; border: 1px solid #5e807f; color: #edfff9; font: 640 .75rem system-ui; background: #244551; padding: .27rem .52rem; border-radius: 5px; cursor: pointer; }
+.codebar button:hover { background: #2a5b61; }
+pre { margin: 0; padding: 12px; overflow: auto; tab-size: 4; font-size: .8rem; line-height: 1.59; }
+.duas pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre code { font-family: var(--mono); color: inherit; }
+.comentario { color: #b0c4ce; }
+.literal { color: #a6ebbf; }
+.palavra { color: #a3d4ff; }
+.nota { margin-top: 14px; background: #def0ea; border-left: 4px solid #358f7d; padding: 12px 15px; border-radius: 0 9px 9px 0; color: #214a42; }
+.passos { margin: 17px 0 0; padding-left: 25px; }
+.passos li { padding-left: 6px; margin-bottom: 20px; }
+.passos li::marker { color: #087968; font-weight: 750; }
+.passos .code { max-width: 790px; }
+.lista { padding-left: 20px; margin-block: 0; }
+.lista li + li { margin-top: 8px; }
+footer { padding-block: 21px; border-top: 1px solid var(--line); background: var(--paper); font-size: .9rem; color: var(--muted); }
+footer p { margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 1100px) {
+    .documento { grid-template-columns: 170px minmax(0,1fr); gap: 24px; }
+    .largura { width: calc(100% - 52px); }
+    .hero-grid { gap: 26px; }
+}
+@media (max-width: 920px) {
+    .documento { grid-template-columns: minmax(0,1fr); padding-top: 17px; gap: 25px; }
+    .menu { position: static; padding: 10px; }
+    .menu h2 { margin-block: 4px; }
+    .menu ul { flex-direction: row; flex-wrap: wrap; }
+}
+@media (max-width: 720px) {
+    .largura { width: calc(100% - 32px); }
+    .hero-grid { grid-template-columns: 1fr; gap: 16px; padding-block: 33px 30px; }
+    .hero h1 { margin-bottom: 12px; }
+    .duas { grid-template-columns: 1fr; gap: 10px; }
+    .duas p { min-height: 0; }
+    .rota { grid-template-columns: 1fr; gap: 8px; }
+    pre { font-size: .76rem; }
+    .masthead .largura { min-height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { .menu,.link-config,.codebar button { display:none; } .hero-grid,.documento { display:block; } .hero-grid { padding-block:22px; } .hero,.masthead { background:white;color:black; } .hero h1,.hero p,.hero .tecnologia { color:black; } .fluxo-resumo { display:none; } .duas { display:block; } .duas article { break-inside:avoid; margin-bottom:10px; } .code { color:black;background:white; } pre code,.comentario,.literal,.palavra { color:black; } .codebar { background:#eef2f2;color:black; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<div class="masthead">
+  <div class="largura">
+    <span class="marca">Amostras <span>Documentação</span></span>
+    <a class="link-config" href="#configuracao">Configuração e teste</a>
+  </div>
+</div>
+<header class="hero">
+  <div class="largura hero-grid">
+    <div>
+      <h1><span class="tecnologia">TypeScript</span><br>no Amostras</h1>
+      <p>Veja como o Blazor baixa o relatório hoje e como transformar o JavaScript da página em um módulo TypeScript.</p>
+    </div>
+    <figure class="fluxo-resumo">
+      <figcaption>Do arquivo-fonte ao navegador</figcaption>
+      <ol>
+        <li>relatorio.ts</li>
+        <li class="seta" aria-hidden="true">→</li>
+        <li>tsc</li>
+        <li class="seta" aria-hidden="true">→</li>
+        <li>relatorio.js</li>
+      </ol>
+    </figure>
+  </div>
+</header>
+<div class="largura documento">
+<nav class="menu" aria-label="Seções do guia">
+  <h2>Neste guia</h2><ul>
+    <li><a href="#fluxo">Fluxo</a></li><li><a href="#script">JavaScript e TypeScript</a></li><li><a href="#blazor">Código Blazor</a></li><li><a href="#configuracao">Configuração e teste</a></li><li><a href="#ganhos">O que muda</a></li>
+  </ul>
+</nav>
+<main id="conteudo">
+<section id="fluxo">
+  <h2>Do arquivo TypeScript ao navegador</h2>
+  <p class="intro">No Amostras, o Blazor monta o relatório em C# e usa JavaScript para acessar a tabela exibida e iniciar o download. A proposta mantém esse fluxo e dá tipos às funções executadas no navegador.</p>
+  <ol class="rota">
+    <li><h3>Arquivo-fonte</h3><code>Client/relatorio.ts</code><span>Tem as funções e seus tipos.</span></li>
+    <li><h3>Compilação</h3><code>npx tsc --project tsconfig.json</code><span>Verifica os tipos e gera o módulo.</span></li>
+    <li><h3>Importação pelo Blazor</h3><code>wwwroot/js/relatorio.js</code><span>O navegador executa o JavaScript que o Blazor importa.</span></li>
+  </ol>
+</section>
+<section id="script">
+  <h2>Antes e depois do script</h2>
+  <div class="duas">
+    <article><h3>Atual · JavaScript</h3><p>O trecho de <code class="inline">App.razor</code> registra duas funções globais. Uma lê o conteúdo da tabela e a outra baixa o arquivo.</p><div class="code"><div class="codebar"><span>Components/App.razor</span><button type="button" data-copy>Copiar</button></div><pre tabindex="0"><code>&lt;script&gt;
+    <span class="comentario">// Este script é usado para garantir que o aplicativo Blazor possa acessar o innerHTML dos elementos.</span>
+         <span class="palavra">var</span> Elemento = Elemento || {};
+         Elemento.getInnerHTML = function(element) {
+         <span class="palavra">return</span> element.innerHTML;
+    };
+
+    <span class="comentario">// Esta função é usada para baixar um arquivo de uma referência de fluxo.</span>
+         window.downloadFileFromStream = <span class="palavra">async</span> (fileName, contentStreamReference) =&gt; {
+        <span class="palavra">const</span> arrayBuffer = <span class="palavra">await</span> contentStreamReference.arrayBuffer();
+        <span class="palavra">const</span> blob = <span class="palavra">new</span> Blob([arrayBuffer]);
+        <span class="palavra">const</span> url = URL.createObjectURL(blob);
+        <span class="palavra">const</span> anchorElement = document.createElement(<span class="literal">'a'</span>);
+        anchorElement.href = url;
+        anchorElement.download = fileName ?? <span class="literal">''</span>;
+        anchorElement.click();
+        anchorElement.remove();
+        URL.revokeObjectURL(url);
+    };
+
+&lt;/script&gt;</code></pre></div></article>
+    <article class="pos"><h3>Proposta · TypeScript</h3><p>O módulo exporta as funções e declara o que cada chamada recebe. O arquivo baixado ganha tipo HTML e indica UTF-8.</p><div class="code"><div class="codebar"><span>Client/relatorio.ts</span><button type="button" data-copy>Copiar</button></div><pre tabindex="0"><code><span class="palavra">interface</span> FluxoDotNet {
+    arrayBuffer(): Promise&lt;ArrayBuffer&gt;;
+}
+
+<span class="palavra">export</span> function lerConteudo(elemento: HTMLElement): <span class="palavra">string</span> {
+    <span class="palavra">return</span> elemento.innerHTML;
+}
+
+<span class="palavra">export</span> <span class="palavra">async</span> function baixarRelatorio(nome: <span class="palavra">string</span>, fluxo: FluxoDotNet): Promise&lt;<span class="palavra">void</span>&gt; {
+    <span class="palavra">const</span> conteudo = <span class="palavra">await</span> fluxo.arrayBuffer();
+    <span class="palavra">const</span> arquivo = <span class="palavra">new</span> Blob([conteudo], { <span class="palavra">type</span>: <span class="literal">"text/html;charset=utf-8"</span> });
+    <span class="palavra">const</span> url = URL.createObjectURL(arquivo);
+    <span class="palavra">const</span> link = document.createElement(<span class="literal">"a"</span>);
+
+    link.href = url;
+    link.download = nome;
+    document.body.append(link);
+
+    <span class="palavra">try</span> {
+        link.click();
+    } <span class="palavra">finally</span> {
+        link.remove();
+        window.setTimeout(() =&gt; URL.revokeObjectURL(url), 1000);
+    }
+}</code></pre></div></article>
+  </div>
+</section>
+<section id="blazor">
+  <h2>Antes e depois no componente Blazor</h2>
+  <div class="duas">
+    <article><h3>Atual · chamadas globais</h3><p>O componente chama as funções de <code class="inline">App.razor</code> pelos nomes globais.</p><div class="code"><div class="codebar"><span>Relatorio.razor · ExportToHtml</span><button type="button" data-copy>Copiar</button></div><pre tabindex="0"><code><span class="comentario">// Exporta o relatório de amostras para HTML</span>
+<span class="palavra">private</span> <span class="palavra">async</span> Task ExportToHtml()
+{
+    <span class="comentario">// Certifique-se de que o módulo JS esteja carregado</span>
+    <span class="palavra">string</span> html = <span class="palavra">await</span> JSRuntime.InvokeAsync&lt;<span class="palavra">string</span>&gt;(<span class="literal">"Elemento.getInnerHTML"</span>, Conteudo);
+    StringBuilder sb = <span class="palavra">new</span> StringBuilder(<span class="literal">"&lt;h4&gt;Relatório de Amostras&lt;/h4&gt;"</span>);
+    sb.Append(<span class="literal">"&lt;hr /&gt;"</span>);
+    sb.Append(html);
+    <span class="palavra">string</span> htmlfinal = sb.ToString();
+    <span class="palavra">var</span> bytes = <span class="palavra">await</span> ArquivoService.GetBytes(htmlfinal);
+    <span class="palavra">using</span> <span class="palavra">var</span> stream = <span class="palavra">new</span> MemoryStream(bytes);
+    <span class="palavra">using</span> <span class="palavra">var</span> streamRef = <span class="palavra">new</span> DotNetStreamReference(stream, leaveOpen: <span class="palavra">true</span>);
+    <span class="comentario">// Chama a função JavaScript para baixar o arquivo (Em App.razor)</span>
+    <span class="palavra">await</span> JSRuntime.InvokeVoidAsync(<span class="literal">"downloadFileFromStream"</span>, <span class="literal">"RelatorioAmostras.html"</span>, streamRef);
+}</code></pre></div></article>
+    <article class="pos"><h3>Proposta · chamadas ao módulo</h3><p>O componente importa <code class="inline">relatorio.js</code>, chama suas funções e gera um HTML com título e codificação declarada.</p><div class="code"><div class="codebar"><span>Relatorio.razor · ExportToHtml</span><button type="button" data-copy>Copiar</button></div><pre tabindex="0"><code><span class="palavra">private</span> <span class="palavra">async</span> Task ExportToHtml()
+{
+    <span class="palavra">await</span> <span class="palavra">using</span> <span class="palavra">var</span> modulo = <span class="palavra">await</span> JSRuntime.InvokeAsync&lt;IJSObjectReference&gt;(
+        <span class="literal">"import"</span>, <span class="literal">"./js/relatorio.js"</span>);
+
+    <span class="palavra">var</span> conteudo = <span class="palavra">await</span> modulo.InvokeAsync&lt;<span class="palavra">string</span>&gt;(<span class="literal">"lerConteudo"</span>, Conteudo);
+    <span class="palavra">var</span> documento = $<span class="literal">""</span>"
+        &lt;!doctype html&gt;
+        &lt;html lang=<span class="literal">"pt-BR"</span>&gt;
+        &lt;head&gt;
+            &lt;meta charset=<span class="literal">"utf-8"</span>&gt;
+            &lt;title&gt;Relatório de amostras&lt;/title&gt;
+        &lt;/head&gt;
+        &lt;body&gt;
+            &lt;h1&gt;Relatório de amostras&lt;/h1&gt;
+            &lt;hr&gt;
+            {conteudo}
+        &lt;/body&gt;
+        &lt;/html&gt;
+        <span class="literal">""</span>";
+
+    <span class="palavra">var</span> bytes = <span class="palavra">await</span> ArquivoService.GetBytes(documento);
+    <span class="palavra">using</span> <span class="palavra">var</span> stream = <span class="palavra">new</span> MemoryStream(bytes);
+    <span class="palavra">using</span> <span class="palavra">var</span> streamRef = <span class="palavra">new</span> DotNetStreamReference(stream, leaveOpen: <span class="palavra">true</span>);
+
+    <span class="palavra">await</span> modulo.InvokeVoidAsync(<span class="literal">"baixarRelatorio"</span>, <span class="literal">"RelatorioAmostras.html"</span>, streamRef);
+}</code></pre></div></article>
+  </div>
+  <p class="nota">O exemplo reaproveita <code class="inline">Conteudo</code>, a referência à tabela, e <code class="inline">ArquivoService</code>, que já transforma o conteúdo em bytes UTF-8. O <code class="inline">DotNetStreamReference</code> envia esses bytes ao navegador.</p>
+</section>
+<section id="configuracao">
+  <h2>Configuração e teste</h2>
+  <p class="intro">Com Node.js e npm disponíveis no terminal, faça a configuração dentro de <code class="inline">AppAmostras</code>.</p>
+  <ol class="passos">
+    <li><h3>Instale o compilador na aplicação</h3><p>Esses comandos criam o <code class="inline">package.json</code> e registram o TypeScript como dependência de desenvolvimento.</p><div class="code"><div class="codebar"><span>PowerShell · na raiz do Amostras</span><button type="button" data-copy>Copiar</button></div><pre tabindex="0"><code>$projeto = 'O:\source\Amostras'
+Set-Location (Join-Path $projeto 'AppAmostras')
+npm init -y
+npm install --save-dev typescript</code></pre></div></li>
+    <li><h3>Defina a pasta de origem e de saída</h3><p>Salve a versão proposta em <code class="inline">Client/relatorio.ts</code> e crie este arquivo na raiz de <code class="inline">AppAmostras</code>.</p><div class="code"><div class="codebar"><span>AppAmostras/tsconfig.json</span><button type="button" data-copy>Copiar</button></div><pre tabindex="0"><code>{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "rootDir": "Client",
+    "outDir": "wwwroot/js",
+    "strict": true,
+    "noEmitOnError": true
+  },
+  "include": [
+    "Client/**/*.ts"
+  ]
+}</code></pre></div></li>
+    <li><h3>Gere o JavaScript</h3><p>O segundo comando deve mostrar <code class="inline">True</code> depois que o compilador gerar o arquivo.</p><div class="code"><div class="codebar"><span>PowerShell · em AppAmostras</span><button type="button" data-copy>Copiar</button></div><pre tabindex="0"><code>npx tsc --project tsconfig.json
+Test-Path .\wwwroot\js\relatorio.js</code></pre></div></li>
+    <li><h3>Troque as chamadas do relatório</h3><p>Substitua o método <code class="inline">ExportToHtml</code> pela versão proposta. Em <code class="inline">App.razor</code>, remova o bloco antigo que definia <code class="inline">Elemento</code> e <code class="inline">downloadFileFromStream</code>. Os demais scripts da página continuam disponíveis.</p></li>
+    <li><h3>Abra e teste o relatório</h3><p>Rode o Blazor, entre em <strong>Relatório de amostras</strong>, filtre alguns registros e clique em <strong>Baixar relatório</strong>. Abra o arquivo e confira a lista filtrada e os acentos. Rode o compilador novamente após editar o TypeScript e antes de publicar.</p></li>
+  </ol>
+</section>
+<section id="ganhos">
+  <h2>O que muda na prática</h2>
+  <div class="guia-card">
+    <ul class="lista">
+      <li><strong>Tipos verificáveis.</strong> <code class="inline">nome: string</code> indica que o nome do arquivo é um texto, e <code class="inline">FluxoDotNet</code> exige uma função <code class="inline">arrayBuffer()</code>. O compilador detecta usos incompatíveis dentro do código TypeScript.</li>
+      <li><strong>Funções agrupadas por assunto.</strong> O código de download fica em um módulo do relatório, separado dos scripts gerais da página.</li>
+      <li><strong>Integração com C#.</strong> Os nomes usados em <code class="inline">InvokeAsync</code> e <code class="inline">InvokeVoidAsync</code> precisam corresponder aos nomes exportados pelo módulo. Essa ligação é verificada quando a tela roda.</li>
+      <li><strong>Uso pontual.</strong> O TypeScript entra na parte que mexe no navegador. A consulta ao banco, a geração do relatório e a API continuam no projeto .NET.</li>
+    </ul>
+  </div>
+</section>
+</main>
+</div>
+<footer>
+  <div class="largura"><p>Referências oficiais · <a href="https://www.typescriptlang.org/tsconfig/">Configuração do TypeScript</a> · <a href="https://learn.microsoft.com/aspnet/core/blazor/file-downloads?view=aspnetcore-8.0">Download de arquivos no Blazor</a> · <a href="https://learn.microsoft.com/aspnet/core/blazor/javascript-interoperability/location-of-javascript?view=aspnetcore-8.0">Módulos JavaScript no Blazor</a></p></div>
+</footer>
+<div id="estado-copia" class="sr" role="status"></div>
+<script>
+const estado = document.getElementById("estado-copia");
+function copiarPorSelecao(texto) {
+    const campo = document.createElement("textarea");
+    campo.value = texto;
+    campo.style.cssText = "position:fixed;left:-9999px";
+    document.body.append(campo);
+    campo.select();
+    const copiado = document.execCommand("copy");
+    campo.remove();
+    return copiado;
+}
+for (const botao of document.querySelectorAll("[data-copy]")) {
+    botao.addEventListener("click", async () => {
+        const trecho = botao.closest(".code").querySelector("code");
+        let copiado = false;
+        try {
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(trecho.textContent);
+                copiado = true;
+            }
+        } catch { /* Usa a seleção quando a área de transferência não está disponível. */ }
+        if (!copiado) {
+            copiado = copiarPorSelecao(trecho.textContent);
+            botao.focus();
+        }
+        if (!copiado) {
+            const intervalo = document.createRange();
+            intervalo.selectNodeContents(trecho);
+            const selecao = window.getSelection();
+            selecao.removeAllRanges();
+            selecao.addRange(intervalo);
+        }
+        botao.textContent = copiado ? "Copiado" : "Selecionado";
+        estado.textContent = copiado ? "Código copiado." : "Código selecionado. Pressione Ctrl+C para copiar.";
+        clearTimeout(botao.aviso);
+        botao.aviso = setTimeout(() => { botao.textContent = "Copiar"; }, 1800);
+    });
+}
+</script>
+</body>
+</html>

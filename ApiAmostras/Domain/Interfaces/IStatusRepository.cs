@@ -8,7 +8,7 @@ namespace ApiAmostras.Domain.Interfaces
         Task<List<Status>> GetAllAsync();
         Task<Status?> GetIdAsync(int id);
         Task<RespostaGeral> CreateAsync(Status status);
-        Task<RespostaGeral> UpdateAsync(Status status);
-        Task<RespostaGeral> DeleteAsync(Status status);
+        Task<RespostaGeral> UpdateAsync(Status status, bool? finalizaAmostra);
+        Task<RespostaGeral> DeleteAsync(int id);
     }
 }

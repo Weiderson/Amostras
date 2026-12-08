@@ -1,64 +1,85 @@
-﻿using ApiAmostras.Domain.Interfaces;
+using Amostras.Shared;
+using ApiAmostras.Domain.Interfaces;
 using ApiAmostras.Domain.Model;
 using Microsoft.EntityFrameworkCore;
 using static ApiAmostras.Services.ServicoResposta;
 
-namespace ApiAmostras.Infrastructure.Repositories
+namespace ApiAmostras.Infrastructure.Repositories;
+
+public class StatusRepository(ApplicationDbContext db) : IStatusRepository
 {
-    public class StatusRepository : IStatusRepository
+    public Task<List<Status>> GetAllAsync() =>
+        db.Status.AsNoTracking().OrderBy(s => s.Descricao).ToListAsync();
+
+    public Task<Status?> GetIdAsync(int id) =>
+        db.Status.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+
+    public async Task<RespostaGeral> CreateAsync(Status status)
     {
-        private readonly ApplicationDbContext _Db;
-        public StatusRepository(ApplicationDbContext Db)
-        {
-            _Db = Db;
-        }
-        public async Task<List<Status>> GetAllAsync()
-        {
-            return await _Db.Status.OrderBy(o => o.Descricao).ToListAsync();
-        }
-        public async Task<Status?> GetIdAsync(int id)
-        {
-            return await _Db.Status.FirstOrDefaultAsync(m => m.Id == id);
-        }
-        public async Task<RespostaGeral> CreateAsync(Status status)
-        {
-            await _Db.Status.AddAsync(status);
-            var result = await _Db.SaveChangesAsync();
-            // Verifica se o registro foi inserido com sucesso
-            if (result <= 0)
-                return new RespostaGeral(false, "Erro ao inserir amostra.");
+        db.Status.Add(status);
+        return await SalvarAsync("Registro inserido.");
+    }
 
-            // Retorna sucesso se o registro foi gerado
-            return new RespostaGeral(true, "Registro inserido.");
-        }
-        public async Task<RespostaGeral> UpdateAsync(Status status)
+    public async Task<RespostaGeral> UpdateAsync(Status status, bool? finalizaAmostra)
+    {
+        var atual = await db.Status.FindAsync(status.Id);
+        if (atual is null)
         {
-            var existeStatus = await GetIdAsync(status.Id);
-            // Verifica se o status existe
-            if (existeStatus != null)
-            {
-                existeStatus.Descricao = status.Descricao;
-                _Db.Status.Update(existeStatus);
-                var result = await _Db.SaveChangesAsync();
-                
-                // Verifica se o registro foi atualizado com sucesso
-                if (result <= 0)
-                    return new RespostaGeral(false, "Erro ao atualizar registro.");
-
-                // Retorna sucesso se o registro foi atualizado
-                return new RespostaGeral(true, "Registro atualizado.");
-            }
-            return new RespostaGeral(false, "Registro inexistente.");
+            return StatusInexistente();
         }
-        public async Task<RespostaGeral> DeleteAsync(Status status)
-        {
-            _Db.Status.Remove(status!);
-            var result = await _Db.SaveChangesAsync();
-            if (result <= 0)
-                return new RespostaGeral(false, "Erro ao atualizar amostra.");
 
-            // Retorna sucesso se o registro foi removido
-            return new RespostaGeral(true, "Registro excluído.");
+        if (!atual.Versao.AsSpan().SequenceEqual(status.Versao))
+        {
+            return VersaoDesatualizada();
+        }
+
+        db.Entry(atual).Property(a => a.Versao).OriginalValue = status.Versao;
+        atual.Descricao = status.Descricao;
+        atual.FinalizaAmostra = finalizaAmostra ?? atual.FinalizaAmostra;
+        return await SalvarAsync("Registro atualizado.");
+    }
+
+    public async Task<RespostaGeral> DeleteAsync(int id)
+    {
+        if (await db.Amostras.AnyAsync(a => a.StatusId == id))
+        {
+            return StatusEmUso();
+        }
+
+        try
+        {
+            var removidos = await db.Status.Where(s => s.Id == id).ExecuteDeleteAsync();
+            return removidos == 0 ? StatusInexistente() : new(true, "Registro excluído.");
+        }
+        catch (Exception ex) when (SqlServerErrors.IsStatusReference(ex))
+        {
+            return StatusEmUso();
         }
     }
+
+    private async Task<RespostaGeral> SalvarAsync(string mensagem)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+            return new(true, mensagem);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return VersaoDesatualizada();
+        }
+        catch (DbUpdateException ex) when (SqlServerErrors.IsDuplicate(ex))
+        {
+            return new(false, "Já existe um status com a descrição informada.", ErroOperacao.Conflito);
+        }
+    }
+
+    private static RespostaGeral VersaoDesatualizada() =>
+        new(false, "O registro mudou. Consulte a versão atual antes de salvar.", ErroOperacao.Conflito);
+
+    private static RespostaGeral StatusInexistente() =>
+        new(false, "Status inexistente.", ErroOperacao.Inexistente);
+
+    private static RespostaGeral StatusEmUso() =>
+        new(false, "Mova as amostras vinculadas para outro status antes de excluir este registro.", ErroOperacao.Conflito);
 }

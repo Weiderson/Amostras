@@ -1,0 +1,75 @@
+.autor {
+    max-width: 46rem;
+    padding-block: .4rem 2rem;
+    color: var(--app-texto, #152a3b);
+}
+
+.autor h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    line-height: 1.16;
+    font-weight: 750;
+    letter-spacing: -.04em;
+}
+
+.autor-cartao {
+    background: #fff;
+    border: 1px solid var(--app-borda, #dbe4ee);
+    border-radius: .95rem;
+    box-shadow: 0 8px 24px #152a3b0d;
+    padding: clamp(1.15rem, 5vw, 2rem);
+}
+
+.autor-cartao h2 {
+    margin: 0;
+    font-size: clamp(1.45rem, 4vw, 2rem);
+    font-weight: 740;
+    line-height: 1.2;
+    letter-spacing: -.035em;
+}
+
+.autor-funcao {
+    margin: .35rem 0 0;
+    font-weight: 620;
+    color: var(--app-primaria-escura, #315e8a);
+}
+
+.autor-intro {
+    margin: 1.15rem 0;
+    max-width: 62ch;
+    color: var(--app-suave, #4b5f74);
+    line-height: 1.65;
+}
+
+.autor-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    margin: 0;
+    padding: 1rem 0 0;
+    border-top: 1px solid var(--app-borda, #e5ebf2);
+    list-style: none;
+}
+
+.autor-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-height: 2.4rem;
+    padding: .45rem .7rem;
+    border: 1px solid var(--app-borda, #cbd9e7);
+    border-radius: .5rem;
+    color: var(--app-primaria-escura, #235785);
+    text-decoration: none;
+    font-weight: 650;
+    font-size: .92rem;
+}
+
+.autor-links a:hover {
+    background: var(--app-menta, #edf4fa);
+}
+
+.autor-links a:focus-visible {
+    outline: 3px solid var(--app-primaria, #327bb5);
+    outline-offset: 3px;
+}

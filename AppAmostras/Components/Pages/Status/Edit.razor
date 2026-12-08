@@ -1,24 +1,16 @@
 ﻿@page "/status/edit/{id:int}"
-@using AppAmostras.Data
 @using AppAmostras.Models
 @using AppAmostras.Repositories
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
-@inject ApplicationDbContext Db
+@using Amostras.Shared
+@using AppAmostras.Services
 @inject NavigationManager NavigationManager
+@inject AvisosDeRegistro Avisos
 @inject IStatusRepository StatusRepository
 @attribute [StreamRendering(true)]
 @rendermode InteractiveServer
 @attribute [Authorize]
-
-<Modal @ref="modal" Title="Modal title">
-    <BodyTemplate>
-        Já existe uma amostra com o código informado.
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" @onclick="OnHideModal">Fechar</Button>
-    </FooterTemplate>
-</Modal>
 
 @if (status is null)
 {
@@ -30,17 +22,25 @@ else
 {
     <h4>Editar Registro</h4>
     <hr />
-    <EditForm Model="@status" OnValidSubmit="OnValidSubmitAsync">
+    <EditForm Model="@status" OnValidSubmit="OnValidSubmitAsync" FormName="status-edit">
         <DataAnnotationsValidator />
         <ValidationSummary />
+        @if (erro is not null)
+        {
+            <p class="text-danger" role="alert">@erro</p>
+        }
 
         <div class="mb-3">
             <label class="form-label">Descrição</label>
             <InputText @bind-Value="@status.Descricao" class="form-control" required />            
         </div>
       
+        <div class="form-check mb-3">
+            <InputCheckbox id="finaliza-amostra" @bind-Value="status.FinalizaAmostra" class="form-check-input" />
+            <label for="finaliza-amostra" class="form-check-label">Inclui no relatório de amostras finalizadas</label>
+        </div>
         <div>
-            <button type="submit" class="btn btn-primary">Atualizar</button>
+            <BotaoSalvar Ocupado="@salvando">Atualizar</BotaoSalvar>
             <a href="@($"/status")" class="btn btn-light">Cancelar</a>
         </div>
     </EditForm>
@@ -51,40 +51,47 @@ else
     [Parameter]
     public int Id { get; set; }
     public Status? status { get; set; }
-    private Modal modal;
+    private bool salvando;
+    private string? erro;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {       
-        status = await Db.Status.FirstOrDefaultAsync(s => s.Id == Id);
+        erro = null;
+        status = await StatusRepository.GetIdAsync(Id);
         if (status is null)
         {
-            NavigationManager.NavigateTo("notfound");
+            return;
         }
-        status.DescricaoSalvo = status.Descricao; // Save the original description for comparison
     }
 
     public async Task OnValidSubmitAsync()
-    {        
-        bool amostraExiste = Db.Status.Any(a => a.Descricao.Equals(status.Descricao));
-
-        if (amostraExiste && (status.Descricao != status.DescricaoSalvo))
+    {
+        var registro = status;
+        if (salvando || registro is null)
         {
-            OnShowModal();
+            return;
         }
-        else
+
+        erro = null;
+        salvando = true;
+        try
         {
-            await StatusRepository.UpdateAsync(status);           
-            NavigationManager.NavigateTo("status");
-        }      
+            await StatusRepository.UpdateAsync(registro);
+            Avisos.Mostrar("/status", OperacaoRegistro.Alteracao);
+            NavigationManager.NavigateTo("/status");
+        }
+        catch (DbUpdateException ex) when (SqlServerErrors.IsDuplicate(ex))
+        {
+            erro = "Já existe um status com a descrição informada.";
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            erro = "O registro foi alterado ou excluído. Volte à lista e abra a edição novamente.";
+        }
+        finally
+        {
+            salvando = false;
+        }
     }
 
-    private async Task OnShowModal()
-    {
-        await modal?.ShowAsync();
-    }
-
-    private async Task OnHideModal()
-    {
-        await modal?.HideAsync();
-    }
 }

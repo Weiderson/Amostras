@@ -1,0 +1,36 @@
+@using AppAmostras.Services
+@inject AvisosDeRegistro Avisos
+
+@if (aviso is { } operacao)
+{
+    <div class="row">
+        <div class="col-md-6">
+            <Aviso Mensagem="@Mensagem(operacao)" Cor="@Cor(operacao)" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Lista { get; set; } = string.Empty;
+
+    private OperacaoRegistro? aviso;
+
+    protected override void OnInitialized() => aviso = Avisos.Consumir(Lista);
+
+    private static string Mensagem(OperacaoRegistro operacao) => operacao switch
+    {
+        OperacaoRegistro.Inclusao => "Registro incluído com sucesso.",
+        OperacaoRegistro.Alteracao => "Registro alterado com sucesso.",
+        OperacaoRegistro.Exclusao => "Registro excluído com sucesso.",
+        _ => throw new ArgumentOutOfRangeException(nameof(operacao))
+    };
+
+    private static string Cor(OperacaoRegistro operacao) => operacao switch
+    {
+        OperacaoRegistro.Inclusao => "success",
+        OperacaoRegistro.Alteracao => "info",
+        OperacaoRegistro.Exclusao => "warning",
+        _ => throw new ArgumentOutOfRangeException(nameof(operacao))
+    };
+}

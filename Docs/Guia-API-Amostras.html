@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia da API Amostras | C# e HTTP</title>
+<style>
+:root{color-scheme:light;--fundo:#f2f6f6;--papel:#fff;--texto:#193039;--suave:#4a6268;--borda:#d6e3e3;--escuro:#102b32;--verde:#09665b;--menta:#e0f1ec;--mono:"Cascadia Code",Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--texto);background:var(--fundo);font:16px/1.65 system-ui,"Segoe UI",sans-serif}a{color:var(--verde);text-underline-offset:.21em}a:focus-visible,select:focus-visible,button:focus-visible,pre:focus-visible,[tabindex="0"]:focus-visible{outline:3px solid #249985;outline-offset:3px}.largura{width:min(1220px,calc(100% - 60px));margin-inline:auto}.ir{position:absolute;z-index:2;background:white;padding:.4rem .8rem;transform:translateY(-120%)}.ir:focus{transform:none}.hero{background:radial-gradient(ellipse at 93% 15%,#24766a66,transparent 55%),var(--escuro);color:white;border-bottom:4px solid #5db6a6;padding:45px 0}.hero-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:1.35rem 3rem}.hero h1{font-size:clamp(2.3rem,5vw,4.4rem);line-height:1.02;letter-spacing:-.055em;margin:0 0 14px}.hero h1 span{color:#9be0d3}.hero p{margin:0;color:#d0e7e6;max-width:59ch}.fluxo{margin:0;background:#132f38;border:1px solid #66948d86;border-radius:.85rem;padding:.85rem 1rem}.fluxo figcaption{font-weight:680;color:#dbf1ed;margin-bottom:.6rem}.fluxo ol{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}.fluxo li{border-radius:.36rem;background:#254852;color:#ebf9f6;padding:.3rem .43rem;font-weight:620;font-size:.87rem}.fluxo li.seta{padding:.08rem;background:transparent;color:#a0e3d6}.corpo{display:grid;grid-template-columns:176px minmax(0,1fr);gap:2rem 2.75rem;padding-block:29px 53px}.menu{position:sticky;top:1rem;align-self:start;background:var(--papel);border:1px solid var(--borda);border-radius:.7rem;padding:.8rem}.menu h2{font-size:.95rem;letter-spacing:0;margin:0 0 .45rem}.menu ul{margin:0;padding:0;list-style:none;display:grid;gap:.05rem}.menu a{display:block;border-radius:.35rem;padding:.3rem .3rem;font-size:.88rem;line-height:1.3;text-decoration:none;font-weight:625}.menu a:hover{background:var(--menta)}main{min-width:0}section{scroll-margin-top:1rem;margin:0 0 2rem}section+section{border-top:1px solid var(--borda);padding-top:1.5rem}section:last-child{margin-bottom:0}h2,h3{color:var(--escuro);line-height:1.22}h2{font-size:clamp(1.45rem,3vw,2.05rem);letter-spacing:-.035em;margin:0 0 .6rem}h3{font-size:1.09rem;margin:1rem 0 .35rem}p{margin:0 0 .75rem}.intro,.suave{color:var(--suave)}.inline{font: .91em var(--mono);background:var(--menta);color:#154f49;border-radius:.3em;padding:.12em .27em;overflow-wrap:anywhere}.duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:start}.duas>div{min-width:0}.nota{border-left:4px solid #399d89;border-radius:0 .55rem .55rem 0;background:#e3f1ed;color:#294d49;padding:.72rem .92rem;margin:.85rem 0;overflow-wrap:anywhere}.codigo{background:#112432;color:#edf9fb;border:1px solid #2d4b55;border-radius:.6rem;overflow:hidden;min-width:0;margin:.65rem 0 1rem}.codigo-barra{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0;padding:.38rem .65rem;background:#1d3a4a;border-bottom:1px solid #38596a;color:#e5f1f2;font-size:.8rem;font-weight:650}.codigo-barra span{overflow-wrap:anywhere}.codigo-barra button{cursor:pointer;background:#294b5a;color:#f0fafa;border:1px solid #69848d;border-radius:.35rem;padding:.25rem .55rem;font:650 .76rem system-ui}.codigo-barra button:hover{background:#375f68}pre{margin:0;overflow:auto;padding:.8rem .95rem 1rem;line-height:1.56;font:.84rem/1.56 var(--mono);tab-size:4}pre code{font:inherit;color:inherit}.tema{padding:.8rem 1rem;background:var(--papel);border:1px solid var(--borda);border-radius:.65rem}.tema h3{margin:0 0 .35rem}.tema p:last-child{margin:0}.lista{padding-left:1.2rem;margin:.5rem 0 .8rem}.lista li+li{margin-top:.36rem}.tabela{overflow:auto;border-radius:.65rem;border:1px solid var(--borda);background:white}table{width:100%;min-width:620px;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:.63rem .72rem;border-bottom:1px solid #e2ecec;font-size:.88rem;line-height:1.48}thead th{background:#e7f1ef;color:#234944}tbody th{width:24%;font-weight:680}tr:last-child>*{border-bottom:0}.status{display:inline-block;min-width:2.2rem;text-align:center;border-radius:1rem;padding:.11rem .4rem;font:700 .83rem/1.35 var(--mono);white-space:nowrap}.status-2{background:#dcefe6;color:#145344}.status-4{background:#faedcf;color:#624414}.status-5{background:#f8e0df;color:#752827}.simulador{border:1px solid var(--borda);border-radius:.75rem;background:var(--papel);padding:1rem}.simulador label{display:block;font-weight:680;margin-bottom:.4rem}.simulador select{font:inherit;width:min(100%,34rem);padding:.45rem .55rem;border:1px solid #8aa9a7;border-radius:.5rem;color:var(--texto);background:white}.resposta-meta{display:flex;flex-wrap:wrap;gap:.4rem .65rem;align-items:center;line-height:1.4;margin:.95rem 0 .45rem}.resposta-meta strong{font-size:.92rem}.simulador .codigo{margin-bottom:0}footer{border-top:1px solid var(--borda);background:white;color:var(--suave);padding:1.1rem 0;font-size:.89rem}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:900px){.corpo{grid-template-columns:1fr;gap:1.25rem}.menu{position:static}.menu ul{display:flex;flex-wrap:wrap;gap:.25rem .6rem}}
+@media(max-width:620px){.largura{width:calc(100% - 32px)}.hero{padding:28px 0}.hero-grid,.duas{grid-template-columns:1fr;gap:.8rem}pre{font-size:.77rem;padding:.66rem}.corpo{padding-top:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="ir" href="#inicio">Pular para o conteúdo</a>
+<header class="hero">
+  <div class="largura hero-grid">
+    <div>
+      <h1>Guia da API <span>Amostras</span></h1>
+      <p>Entenda o papel de <code>get</code> e <code>set</code>, <code>async</code> e <code>await</code>, <code>try</code> e <code>catch</code> e dos códigos HTTP no caminho de uma requisição.</p>
+    </div>
+    <figure class="fluxo">
+      <figcaption>Caminho de uma requisição</figcaption>
+      <ol><li>Cliente</li><li class="seta" aria-hidden="true">→</li><li>Controller</li><li class="seta" aria-hidden="true">→</li><li>Repositório</li><li class="seta" aria-hidden="true">→</li><li>Banco</li></ol>
+    </figure>
+  </div>
+</header>
+<div class="largura corpo">
+<nav class="menu" aria-label="Conteúdo do guia">
+ <h2>Neste guia</h2>
+ <ul>
+  <li><a href="#propriedades">Get e set</a></li><li><a href="#async">Async e await</a></li><li><a href="#excecoes">Try e catch</a></li><li><a href="#http">Códigos HTTP</a></li><li><a href="#mensagens">Mensagens</a></li><li><a href="#simular">Simular respostas</a></li>
+ </ul>
+</nav>
+<main id="inicio">
+<section id="propriedades">
+ <h2>Get e set nas propriedades do C#</h2>
+ <p><code class="inline">get</code> permite ler uma propriedade. <code class="inline">set</code> permite atribuir outro valor. Em <code class="inline">public string Codigo { get; set; }</code>, o compilador guarda o valor em um campo privado gerado automaticamente. Essa forma é comum nos DTOs que recebem ou devolvem dados pela API.</p>
+ <div class="codigo"><div class="codigo-barra"><span>Program.cs · exemplo completo</span><button type="button" data-copiar>Copiar</button></div><pre tabindex="0"><code>using System;
+using System.ComponentModel.DataAnnotations;
+
+// set atribui um valor. get devolve o valor atual.
+var dados = new AmostraEntrada();
+dados.Codigo = "AM00001";
+Console.WriteLine(dados.Codigo);
+
+public sealed class AmostraEntrada
+{
+    [Required(ErrorMessage = "Informe o código da amostra.")]
+    public string Codigo { get; set; } = string.Empty;
+}</code></pre></div>
+ <p>Numa classe que controla como seus dados mudam, escolha quem pode gravar. <code class="inline">private set</code> deixa a alteração dentro da classe. <code class="inline">init</code> aceita a atribuição durante a inicialização do objeto.</p>
+ <div class="codigo"><div class="codigo-barra"><span>Opções de acesso</span><button type="button" data-copiar>Copiar</button></div><pre tabindex="0"><code>public string Codigo { get; set; } = "";          // Leitura e alteração.
+public DateTime CriadaEm { get; init; }             // Atribuição durante a criação.
+public int Id { get; private set; }                 // Alteração controlada pela classe.
+public string CodigoFormatado =&gt; Codigo.ToUpper(); // Valor calculado ao ler.</code></pre></div>
+ <div class="nota"><strong>Na requisição HTTP, a palavra <code>GET</code> tem outro papel.</strong> Ela identifica uma consulta, como <code>GET /api/v1/Amostra/27</code>. Para criar, a API usa <code>POST</code>. Para atualizar, usa <code>PUT</code>. Para excluir, usa <code>DELETE</code>.</div>
+</section>
+<section id="async">
+ <h2>Async e await nas operações de banco</h2>
+ <p><code class="inline">Task&lt;T&gt;</code> representa uma operação com um resultado futuro. <code class="inline">async</code> permite usar <code class="inline">await</code> dentro do método. Ao aguardar uma consulta assíncrona, a API pode atender outras requisições enquanto o banco trabalha.</p>
+ <div class="codigo"><div class="codigo-barra"><span>Controller · consulta de uma amostra</span><button type="button" data-copiar>Copiar</button></div><pre tabindex="0"><code>[HttpGet("{id:int}")]
+public async Task&lt;IActionResult&gt; GetId(int id)
+{
+    var amostra = await repository.GetIdAsync(id);
+
+    if (amostra is null)
+    {
+        return NotFound("Amostra não encontrada.");
+    }
+
+    return Ok(AmostraDTO.DoModelo(amostra));
+}</code></pre></div>
+ <div class="codigo"><div class="codigo-barra"><span>Repositório · devolvendo uma Task diretamente</span><button type="button" data-copiar>Copiar</button></div><pre tabindex="0"><code>public Task&lt;Amostra?&gt; GetIdAsync(int id) =&gt;
+    db.Amostras.AsNoTracking().FirstOrDefaultAsync(a =&gt; a.Id == id);</code></pre></div>
+ <p>No primeiro trecho, o controller precisa do resultado antes de escolher entre <code class="inline">200</code> e <code class="inline">404</code>. No segundo, o repositório apenas repassa a tarefa do Entity Framework. Em gravações, aguarde <code class="inline">SaveChangesAsync()</code> antes de responder com sucesso.</p>
+ <p class="nota">Use as operações assíncronas do Entity Framework, como <code class="inline">ToListAsync()</code> e <code class="inline">SaveChangesAsync()</code>. Prefira <code class="inline">await</code> a <code class="inline">.Result</code> ou <code class="inline">.Wait()</code>, que bloqueiam a execução enquanto aguardam o resultado.</p>
+</section>
+<section id="excecoes">
+ <h2>Try e catch para falhas que o código sabe tratar</h2>
+ <p>O <code class="inline">try</code> envolve a operação que pode falhar. O <code class="inline">catch</code> trata a exceção escolhida. No Amostras, uma colisão ao salvar ou uma versão desatualizada pode virar um conflito compreensível para quem chamou a API.</p>
+ <div class="codigo"><div class="codigo-barra"><span>Repositório · resultado conhecido ao gravar</span><button type="button" data-copiar>Copiar</button></div><pre tabindex="0"><code>private async Task&lt;RespostaGeral&gt; SalvarAsync(string mensagem)
+{
+    try
+    {
+        await db.SaveChangesAsync();
+        return new(true, mensagem);
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        return new(false, "O registro mudou. Consulte a versão atual.",
+            ErroOperacao.Conflito);
+    }
+    catch (DbUpdateException ex) when (SqlServerErrors.IsDuplicate(ex))
+    {
+        return new(false, "Já existe uma amostra com esse código.",
+            ErroOperacao.Conflito);
+    }
+}</code></pre></div>
+ <div class="duas">
+   <div class="tema"><h3>Falha prevista</h3><p>Valide o que já é conhecido com código normal. Se uma consulta devolve <code class="inline">null</code>, retorne <code class="inline">404</code>. Use <code class="inline">catch</code> quando o banco sinalizar a falha por uma exceção que você sabe interpretar.</p></div>
+   <div class="tema"><h3>Falha inesperada</h3><p>Deixe o tratamento global registrar a exceção e devolver o <code class="inline">500</code>. Envie uma mensagem genérica ao cliente e mantenha a exceção detalhada no log do servidor.</p></div>
+ </div>
+ <div class="codigo"><div class="codigo-barra"><span>Program.cs · tratamento global</span><button type="button" data-copiar>Copiar</button></div><pre tabindex="0"><code>builder.Services.AddProblemDetails();
+
+var app = builder.Build();
+app.UseExceptionHandler();
+app.UseStatusCodePages(); // Pode preencher respostas de erro sem corpo.
+
+app.MapControllers();
+app.Run();</code></pre></div>
+ <p>O <code class="inline">finally</code> executa ao sair do <code class="inline">try</code>, inclusive quando há uma exceção. É útil para liberar recursos ou restaurar um estado. Para objetos descartáveis em C#, <code class="inline">using</code> costuma cuidar da liberação.</p>
+</section>
+<section id="http">
+ <h2>Como escolher o código HTTP</h2>
+ <p class="intro">O status orienta a ação do cliente. A mensagem explica o caso específico. Esta tabela mostra usos comuns de uma API REST.</p>
+ <div class="tabela" role="region" aria-label="Tabela de códigos HTTP" tabindex="0">
+ <table><thead><tr><th scope="col">Código</th><th scope="col">Quando usar</th><th scope="col">Exemplo</th></tr></thead><tbody><tr><th scope="row"><span class="status status-2">200</span> OK</th><td>Consulta bem-sucedida ou operação que devolve um corpo.</td><td>GET de uma amostra ou de uma lista. Uma coleção vazia pode devolver [].</td></tr>
+<tr><th scope="row"><span class="status status-2">201</span> Created</th><td>Um novo recurso foi criado.</td><td>POST de amostra. Use Location para indicar como consultar o registro criado.</td></tr>
+<tr><th scope="row"><span class="status status-2">204</span> No Content</th><td>Operação concluída com sucesso e resposta sem corpo.</td><td>DELETE pode usar 204 quando o cliente dispensa confirmação em JSON.</td></tr>
+<tr><th scope="row"><span class="status status-4">400</span> Bad Request</th><td>O pedido tem dados ou formato inválido.</td><td>Faltou o código, ou o ID no PUT diverge do ID da rota.</td></tr>
+<tr><th scope="row"><span class="status status-4">401</span> Unauthorized</th><td>A API precisa de credenciais válidas.</td><td>Token ausente, expirado ou inválido. Em rotas com JWT, o servidor pode indicar a autenticação no cabeçalho WWW-Authenticate.</td></tr>
+<tr><th scope="row"><span class="status status-4">403</span> Forbidden</th><td>A API entendeu a solicitação e recusou o acesso.</td><td>Um usuário autenticado tenta uma operação reservada a outro perfil.</td></tr>
+<tr><th scope="row"><span class="status status-4">404</span> Not Found</th><td>O recurso procurado está indisponível para consulta.</td><td>O ID solicitado não existe na lista de amostras.</td></tr>
+<tr><th scope="row"><span class="status status-4">405</span> Method Not Allowed</th><td>O recurso existe, mas a rota não aceita esse método.</td><td>Chamar DELETE em um endereço configurado somente para consulta.</td></tr>
+<tr><th scope="row"><span class="status status-4">409</span> Conflict</th><td>O estado atual impede a operação.</td><td>Código duplicado, versão desatualizada ou status vinculado a amostras.</td></tr>
+<tr><th scope="row"><span class="status status-4">415</span> Unsupported Media Type</th><td>O formato do corpo não é aceito.</td><td>Enviar texto puro com Content-Type: text/plain para um endpoint que espera JSON.</td></tr>
+<tr><th scope="row"><span class="status status-5">500</span> Internal Server Error</th><td>O servidor falhou de forma inesperada.</td><td>Erros de programação ou falhas sem tratamento específico. Retorne uma mensagem genérica e registre o detalhe no servidor.</td></tr>
+<tr><th scope="row"><span class="status status-5">503</span> Service Unavailable</th><td>O serviço está temporariamente indisponível.</td><td>Em manutenção ou indisponibilidade temporária conhecida. Retry-After pode indicar quando tentar de novo.</td></tr></tbody></table></div>
+ <h3>Por que devolver o endereço no 201?</h3>
+ <p>O cliente pode usar o cabeçalho <code class="inline">Location</code> para consultar o registro recém-criado. No ASP.NET Core, <code class="inline">CreatedAtAction</code> monta a resposta com o endereço da ação de consulta.</p>
+ <div class="codigo"><div class="codigo-barra"><span>Controller · exemplo de criação com 201</span><button type="button" data-copiar>Copiar</button></div><pre tabindex="0"><code>// Depois de salvar o registro com sucesso e obter o ID.
+return CreatedAtAction(
+    nameof(GetId),
+    new { id = amostra.Id, version = "1" },
+    AmostraDTO.DoModelo(amostra));</code></pre></div>
+ <p class="nota">Os exemplos de <code class="inline">201</code> e de erros padronizados mostram como a API pode responder. No código local conferido para este guia, as gravações bem-sucedidas ainda passam pelo retorno <code class="inline">200</code>.</p>
+</section>
+<section id="mensagens">
+ <h2>Mensagens que ajudam a corrigir o pedido</h2>
+ <p><code class="inline">ProblemDetails</code> organiza os erros em um formato que o cliente pode interpretar. Use <code class="inline">status</code> para o código HTTP, <code class="inline">title</code> para o resumo e <code class="inline">detail</code> para o contexto. Em validações, <code class="inline">errors</code> pode listar os campos que precisam de ajuste.</p>
+ <div class="codigo"><div class="codigo-barra"><span>HTTP 400 · mensagens de validação por campo</span><button type="button" data-copiar>Copiar</button></div><pre tabindex="0"><code>HTTP/1.1 400 Bad Request
+Content-Type: application/problem+json
+
+{
+  "status": 400,
+  "title": "Confira os dados enviados.",
+  "errors": {
+    "codigo": ["Informe o código da amostra."]
+  }
+}</code></pre></div>
+ <ul class="lista">
+  <li>No <strong>400</strong>, aponte o campo e diga o que o usuário precisa enviar.</li>
+  <li>No <strong>409</strong>, explique o conflito. Se a versão mudou, peça uma nova consulta antes da edição.</li>
+  <li>No <strong>500</strong>, mostre uma mensagem genérica. Quando disponível, use <code class="inline">traceId</code> para localizar o erro no log.</li>
+  <li>Registre exceções com o logger do servidor. Informe ao cliente somente os dados necessários para entender o resultado.</li>
+ </ul>
+ <p>Quando o ASP.NET Core aplica a validação de DTO com <code class="inline">[ApiController]</code>, uma entrada inválida pode receber <code class="inline">400</code> antes de o método do controller ser executado.</p>
+</section>
+<section id="simular">
+ <h2>Simule uma resposta no navegador</h2>
+ <p class="intro">Selecione uma situação para ver a chamada, o código HTTP e um exemplo do JSON que o cliente receberia.</p>
+ <div class="simulador">
+  <label for="cenario">Situação</label>
+  <select id="cenario">
+    <option value="consulta">A amostra existe</option>
+    <option value="criacao">A amostra foi criada</option>
+    <option value="entrada">O código da amostra ficou em branco</option>
+    <option value="token">O cliente está sem token válido</option>
+    <option value="ausente">A amostra não existe</option>
+    <option value="conflito">Outra pessoa atualizou a amostra</option>
+    <option value="falha">O servidor encontrou uma falha inesperada</option>
+  </select>
+  <div id="simulacao" aria-live="polite" aria-atomic="true">
+   <div class="resposta-meta"><code id="metodo" class="inline">GET /api/v1/Amostra/27</code><span id="estado-simulado" class="status status-2">200</span><strong id="status-nome">OK</strong></div>
+   <p id="orientacao">A consulta encontrou a amostra. O corpo contém o registro.</p>
+   <div class="codigo">
+    <div class="codigo-barra"><span>Exemplo de resposta HTTP</span><button type="button" data-copiar>Copiar</button></div>
+    <pre tabindex="0"><code id="resposta-json">HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": 27,
+  "codigo": "AM00027",
+  "descricao": "Amostra de água",
+  "statusId": 2
+}</code></pre>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+</div>
+<footer><div class="largura">Referências · <a href="https://learn.microsoft.com/dotnet/csharp/programming-guide/classes-and-structs/auto-implemented-properties">Propriedades do C#</a> · <a href="https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/">Async e await</a> · <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/statements/exception-handling-statements">Exceções em C#</a> · <a href="https://learn.microsoft.com/aspnet/core/web-api/handle-errors?view=aspnetcore-8.0">Erros no ASP.NET Core</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-status-codes">Códigos HTTP</a></div></footer>
+<p id="estado-copia" class="sr" role="status"></p>
+<script>
+const cenarios = {"consulta":{"metodo":"GET /api/v1/Amostra/27","status":200,"nome":"OK","texto":"A consulta encontrou a amostra. O corpo contém o registro.","corpo":{"id":27,"codigo":"AM00027","descricao":"Amostra de água","statusId":2}},"criacao":{"metodo":"POST /api/v1/Amostra","status":201,"nome":"Created","texto":"O registro foi criado. Use o endereço do cabeçalho Location para consultá-lo.","location":"/api/v1/Amostra/27","corpo":{"id":27,"codigo":"AM00027","descricao":"Amostra de água","statusId":2}},"entrada":{"metodo":"POST /api/v1/Amostra","status":400,"nome":"Bad Request","texto":"O cliente pode corrigir o campo indicado e enviar a solicitação novamente.","corpo":{"status":400,"title":"Confira os dados enviados.","errors":{"codigo":["Informe o código da amostra."]}}},"token":{"metodo":"GET /api/v1/Amostra/27","status":401,"nome":"Unauthorized","texto":"O cliente precisa entrar novamente ou enviar um token válido.","corpo":{"status":401,"title":"Autenticação necessária.","detail":"Entre com um token de acesso válido."}},"ausente":{"metodo":"GET /api/v1/Amostra/27","status":404,"nome":"Not Found","texto":"O cliente pode conferir o ID ou voltar à lista de amostras.","corpo":{"status":404,"title":"Recurso não encontrado.","detail":"Amostra inexistente."}},"conflito":{"metodo":"PUT /api/v1/Amostra/27","status":409,"nome":"Conflict","texto":"Outra atualização mudou o registro. Consulte a versão atual antes de gravar.","corpo":{"status":409,"title":"Conflito na operação.","detail":"O registro mudou. Consulte a versão atual antes de salvar."}},"falha":{"metodo":"GET /api/v1/Amostra/27","status":500,"nome":"Internal Server Error","texto":"A investigação fica no servidor. O identificador permite localizar a falha nos logs.","corpo":{"status":500,"title":"Erro interno do servidor.","detail":"Ocorreu uma falha ao processar a solicitação.","traceId":"exemplo-7fa9"}}};
+document.querySelector("#cenario").addEventListener("change", ({ target }) => {
+    const { metodo, status, nome, texto, corpo, location } = cenarios[target.value];
+    document.querySelector("#metodo").textContent = metodo;
+    const etiqueta = document.querySelector("#estado-simulado");
+    etiqueta.textContent = status;
+    etiqueta.className = "status status-" + String(status)[0];
+    document.querySelector("#status-nome").textContent = nome;
+    document.querySelector("#orientacao").textContent = texto;
+    const tipo = status >= 400 ? "application/problem+json" : "application/json";
+    const linhas = ["HTTP/1.1 " + status + " " + nome, "Content-Type: " + tipo];
+    if (location) linhas.push("Location: " + location);
+    linhas.push("", JSON.stringify(corpo, null, 2));
+    document.querySelector("#resposta-json").textContent = linhas.join("\n");
+});
+
+let timer;
+for (const botao of document.querySelectorAll("[data-copiar]")) {
+    botao.addEventListener("click", async () => {
+        const trecho = botao.closest(".codigo").querySelector("code");
+        let copiado = false;
+        try {
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(trecho.textContent);
+                copiado = true;
+            }
+        } catch { /* Tenta copiar usando a seleção de texto. */ }
+        if (!copiado) {
+            const area = document.createElement("textarea");
+            area.value = trecho.textContent;
+            area.style.cssText = "position:fixed;left:-9999px";
+            document.body.append(area);
+            area.select();
+            copiado = document.execCommand("copy");
+            area.remove();
+            botao.focus();
+        }
+        if (!copiado) {
+            const intervalo = document.createRange();
+            intervalo.selectNodeContents(trecho);
+            const selecao = window.getSelection();
+            selecao.removeAllRanges();
+            selecao.addRange(intervalo);
+        }
+        document.querySelector("#estado-copia").textContent =
+            copiado ? "Código copiado." : "Código selecionado. Pressione Ctrl+C para copiar.";
+        clearTimeout(timer);
+        const ativo = document.querySelector("[data-feedback]");
+        if (ativo) { ativo.textContent = "Copiar"; ativo.removeAttribute("data-feedback"); }
+        botao.dataset.feedback = "";
+        botao.textContent = copiado ? "Copiado" : "Selecionado";
+        timer = setTimeout(() => { botao.textContent = "Copiar"; botao.removeAttribute("data-feedback"); }, 1600);
+    });
+}
+</script>
+</body>
+</html>

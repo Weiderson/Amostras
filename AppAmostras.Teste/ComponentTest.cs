@@ -14,6 +14,6 @@ public class ComponentTest : TestContext
         var render = RenderComponent<Home>();
 
         // Assert
-        render.Find("p").MarkupMatches("<p>Bem vindo ao sistema.</p>");
+        render.Find("p").MarkupMatches("<p>Bem-vindo ao sistema.</p>");
     }    
 }

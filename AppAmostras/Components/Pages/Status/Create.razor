@@ -1,35 +1,36 @@
 ﻿@page "/status/create"
-@using AppAmostras.Data
 @using AppAmostras.Models
 @using AppAmostras.Repositories
 @using Microsoft.AspNetCore.Authorization
-@inject ApplicationDbContext Db
+@using Microsoft.EntityFrameworkCore
+@using Amostras.Shared
+@using AppAmostras.Services
 @inject NavigationManager NavigationManager
+@inject AvisosDeRegistro Avisos
 @rendermode InteractiveServer
 @inject IStatusRepository StatusRepository
 @attribute [Authorize]
-
-<Modal @ref="modal" Title="Modal title">
-    <BodyTemplate>
-        Já existe uma amostra com o código informado.
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" @onclick="OnHideModal">Fechar</Button>
-    </FooterTemplate>
-</Modal>
 
 <h4>Novo Registro</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
-    <EditForm Model="@status" OnValidSubmit="OnValidSubmitAsync">
+    <EditForm Model="@status" OnValidSubmit="OnValidSubmitAsync" FormName="status-create">
         <DataAnnotationsValidator />
         <ValidationSummary />
+        @if (erro is not null)
+        {
+            <p class="text-danger" role="alert">@erro</p>
+        }
             <div class="mb-3">
                 <label class="form-label">Nome da categoria</label>
                 <InputText @bind-Value="status.Descricao" class="form-control" style="text-transform:uppercase" required />
             </div>
-            <button type="submit" class="btn btn-primary">Salvar</button>    
+            <div class="form-check mb-3">
+                <InputCheckbox id="finaliza-amostra" @bind-Value="status.FinalizaAmostra" class="form-check-input" />
+                <label for="finaliza-amostra" class="form-check-label">Inclui no relatório de amostras finalizadas</label>
+            </div>
+            <BotaoSalvar Ocupado="@salvando">Salvar</BotaoSalvar>
             <a href="/status" class="btn btn-light">Cancelar</a>
     </EditForm>
     </div>
@@ -37,30 +38,33 @@
 <hr />
 @code {
     public Status status { get; set; } = new();   
-    private Modal modal;
+    private bool salvando;
+    private string? erro;
     
     public async Task OnValidSubmitAsync()
-    {       
-
-        bool statusExiste = Db.Status.Any(a => a.Descricao.Equals(status.Descricao));
-        if (statusExiste)
-        {
-            OnShowModal();
-        }
-        else
-        {
-            await StatusRepository.CreateAsync(status);
-            NavigationManager.NavigateTo("status");
-        }
-    }
-
-    private async Task OnShowModal()
     {
-        await modal?.ShowAsync();
+        var registro = status;
+        if (salvando)
+        {
+            return;
+        }
+
+        erro = null;
+        salvando = true;
+        try
+        {
+            await StatusRepository.CreateAsync(registro);
+            Avisos.Mostrar("/status", OperacaoRegistro.Inclusao);
+            NavigationManager.NavigateTo("/status");
+        }
+        catch (DbUpdateException ex) when (SqlServerErrors.IsDuplicate(ex))
+        {
+            erro = "Já existe um status com a descrição informada.";
+        }
+        finally
+        {
+            salvando = false;
+        }
     }
 
-    private async Task OnHideModal()
-    {
-        await modal?.HideAsync();
-    }
 }

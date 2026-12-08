@@ -1,0 +1,14 @@
+@if (!string.IsNullOrWhiteSpace(Mensagem))
+{
+    <div class="alert alert-@Cor" role="@(Cor == "danger" ? "alert" : "status")">
+        @Mensagem
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string? Mensagem { get; set; }
+
+    [Parameter]
+    public string Cor { get; set; } = "success";
+}
