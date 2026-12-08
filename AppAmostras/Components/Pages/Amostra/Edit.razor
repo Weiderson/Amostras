@@ -1,24 +1,17 @@
 ﻿@page "/amostras/edit/{id:int}"
-@using AppAmostras.Data
 @using AppAmostras.Models
 @using AppAmostras.Repositories
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
-@inject ApplicationDbContext Db
+@using Amostras.Shared
+@using AppAmostras.Services
 @inject NavigationManager NavigationManager
+@inject AvisosDeRegistro Avisos
 @inject IAmostraRepository AmostraRepository
+@inject IStatusRepository StatusRepository
 @attribute [StreamRendering(true)]
 @rendermode InteractiveServer
 @attribute [Authorize]
-
-<Modal @ref="modal" Title="Modal title">
-    <BodyTemplate>
-        Já existe uma amostra com o código informado.
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Color="ButtonColor.Secondary" @onclick="OnHideModal">Fechar</Button>
-    </FooterTemplate>
-</Modal>
 
 @if (amostra is null)
 {
@@ -30,9 +23,13 @@ else
 {
     <h4>Editar Registro</h4>
     <hr />
-    <EditForm Model="@amostra" OnValidSubmit="OnValidSubmitAsync">
+    <EditForm Model="@amostra" OnValidSubmit="OnValidSubmitAsync" FormName="amostra-edit">
         <DataAnnotationsValidator />
         <ValidationSummary />
+        @if (erro is not null)
+        {
+            <p class="text-danger" role="alert">@erro</p>
+        }
         
         <div class="mb-3">
             <label class="form-label">Código da Amostra:</label>
@@ -43,8 +40,8 @@ else
             <InputText id="descricao" @bind-Value="amostra.Descricao" class="form-control" aria-required="true" required />           
         </div>
         <div class="mb-3">
-            <label class="form-label">Data Recebimento:</label>
-            <InputDate @bind-Value="amostra.DataRecebimento" class="form-control" autofocus />
+            <label class="form-label">Data de recebimento:</label>
+            <InputDate ParsingErrorMessage="Informe uma data de recebimento válida." @bind-Value="amostra.DataRecebimento" class="form-control" autofocus />
         </div>
         <div class="mb-3">
             <label class="form-label">Status:</label>
@@ -57,7 +54,7 @@ else
             </InputSelect>           
         </div>
         <div>
-            <button type="submit" class="btn btn-primary">Atualizar</button>
+            <BotaoSalvar Ocupado="@salvando">Atualizar</BotaoSalvar>
             <a href="@($"/amostras")" class="btn btn-light">Cancelar</a>
         </div>
         <input name="codigoatual" type="hidden" @bind-value="amostra.Id" />
@@ -69,45 +66,56 @@ else
 
     [Parameter]
     public int Id { get; set; }
-    public Amostra amostra { get; set; } = new();
+    public Amostra? amostra { get; set; }
     public IEnumerable<Status> listastatus { get; set; } = Enumerable.Empty<Status>();
-    private Modal modal;
+    private bool salvando;
+    private string? erro;
 
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        amostra = await Db.Amostras.FirstOrDefaultAsync(f => f.Id == Id);
+        erro = null;
+        amostra = await AmostraRepository.GetIdAsync(Id);
         if (amostra is null)
         {
-            NavigationManager.NavigateTo("notfound");
+            return;
         }
-        amostra.CodigoSalvo = amostra.Codigo;
-        listastatus = await Db.Status.OrderBy(s => s.Descricao).ToListAsync();    
+        listastatus = await StatusRepository.GetAllAsync();
     }
 
     public async Task OnValidSubmitAsync()
     {
-        bool amostraExiste = Db.Amostras.Any(a => a.Codigo.Equals(amostra.Codigo));
-
-        // Verifica se a amostra já existe e se o código foi alterado
-        if (amostraExiste && (amostra.Codigo != amostra.CodigoSalvo))
+        var registro = amostra;
+        if (salvando || registro is null)
         {
-            OnShowModal();
+            return;
         }
-        else
+
+        erro = null;
+        salvando = true;
+        try
         {
-            AmostraRepository.UpdateAsync(amostra);           
-            NavigationManager.NavigateTo("amostras");
+            await AmostraRepository.UpdateAsync(registro);
+            Avisos.Mostrar("/amostras", OperacaoRegistro.Alteracao);
+            NavigationManager.NavigateTo("/amostras");
+        }
+        catch (DbUpdateException ex) when (SqlServerErrors.IsDuplicate(ex))
+        {
+            erro = "Já existe uma amostra com o código informado.";
+        }
+        catch (DbUpdateException ex) when (SqlServerErrors.IsStatusReference(ex))
+        {
+            erro = "O status selecionado não está mais disponível. Selecione outro status.";
+            listastatus = await StatusRepository.GetAllAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            erro = "O registro foi alterado ou excluído. Volte à lista e abra a edição novamente.";
+        }
+        finally
+        {
+            salvando = false;
         }
     }
 
-    private async Task OnShowModal()
-    {
-        await modal?.ShowAsync();
-    }
-
-    private async Task OnHideModal()
-    {
-        await modal?.HideAsync();
-    }
 }

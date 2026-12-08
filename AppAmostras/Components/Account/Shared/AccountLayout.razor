@@ -4,7 +4,7 @@
 
 @if (HttpContext is null)
 {
-    <p>Loading...</p>
+    <p>Carregando…</p>
 }
 else
 {
@@ -19,9 +19,9 @@ else
     {
         if (HttpContext is null)
         {
-            // If this code runs, we're currently rendering in interactive mode, so there is no HttpContext.
-            // The identity pages need to set cookies, so they require an HttpContext. To achieve this we
-            // must transition back from interactive mode to a server-rendered page.
+            // O modo interativo não tem HttpContext.
+            // As páginas de conta precisam de HttpContext para gravar cookies.
+            // Por isso a página volta à renderização estática no servidor.
             NavigationManager.Refresh(forceReload: true);
         }
     }

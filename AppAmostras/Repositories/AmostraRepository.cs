@@ -1,56 +1,65 @@
-﻿using AppAmostras.Data;
+using AppAmostras.Data;
 using AppAmostras.Models;
 using Microsoft.EntityFrameworkCore;
-using System;
 
-namespace AppAmostras.Repositories
-{            
-    public class AmostraRepository : IAmostraRepository
+namespace AppAmostras.Repositories;
+
+public class AmostraRepository(IDbContextFactory<ApplicationDbContext> factory) : IAmostraRepository
+{
+    public async Task<IEnumerable<Amostra>> GetAllAsync()
     {
-        private readonly ApplicationDbContext _Db;
-        public AmostraRepository(ApplicationDbContext Db)
+        await using var db = await factory.CreateDbContextAsync();
+        return await Listar(db.Amostras).ToListAsync();
+    }
+
+    public async Task<IEnumerable<Amostra>> GetFinalizadasRecentesAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var ate = DateTime.Today.AddDays(1);
+        var desde = ate.AddDays(-30);
+        return await Listar(db.Amostras.Where(a =>
+            a.DataRecebimento >= desde && a.DataRecebimento < ate && a.Status.FinalizaAmostra))
+            .ToListAsync();
+    }
+
+    private static IQueryable<Amostra> Listar(IQueryable<Amostra> amostras) =>
+        amostras.AsNoTracking().Include(a => a.Status).OrderBy(a => a.Codigo).ThenBy(a => a.DataRecebimento);
+
+    public async Task<Amostra?> GetIdAsync(int id)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Amostras.AsNoTracking().Include(a => a.Status)
+            .FirstOrDefaultAsync(a => a.Id == id);
+    }
+
+    public async Task CreateAsync(Amostra amostra)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        db.Amostras.Add(amostra);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task UpdateAsync(Amostra amostra)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var atual = await db.Amostras.FindAsync(amostra.Id)
+            ?? throw new DbUpdateConcurrencyException();
+        if (!atual.Versao.AsSpan().SequenceEqual(amostra.Versao))
         {
-            _Db = Db;
-        }
-        
-        public async Task<IEnumerable<Amostra>> GetAllAsync()
-        {
-            IEnumerable<Amostra> amostras = Enumerable.Empty<Amostra>();
-            amostras = await _Db.Amostras.Include(x => x.Status).OrderBy(o1 => o1.Codigo).ThenBy(o2 => o2.DataRecebimento).ToListAsync();
-            return amostras;
+            throw new DbUpdateConcurrencyException();
         }
 
-        public async Task<IEnumerable<Amostra>> GetAllAsync30()
-        {
-            IEnumerable<Amostra> amostras = Enumerable.Empty<Amostra>();
-            amostras = await _Db.Amostras.Where(d => d.DataRecebimento > DateTime.Now.Date.AddDays(-30) && d.DataRecebimento < DateTime.Now.Date.AddDays(1)).Include(x => x.Status).OrderBy(o1 => o1.Codigo).ThenBy(o2 => o2.DataRecebimento).ToListAsync();
-            return amostras;
-        }
+        db.Entry(atual).Property(a => a.Versao).OriginalValue = amostra.Versao;
+        atual.Codigo = amostra.Codigo;
+        atual.Descricao = amostra.Descricao;
+        atual.DataRecebimento = amostra.DataRecebimento;
+        atual.StatusId = amostra.StatusId;
+        await db.SaveChangesAsync();
+    }
 
-        public async Task<Amostra?> GetIdAsync(int id)
-        {
-            return await _Db.Amostras.Include(i => i.Status).FirstOrDefaultAsync(m => m.Id == id);
-        }
-
-        public async Task CreateAsync(Amostra amostra)
-        {
-            await _Db.Amostras.AddAsync(amostra);
-            await _Db.SaveChangesAsync();            
-        }
-
-        public async Task UpdateAsync(Amostra amostra)
-        {
-            _Db.Amostras.Update(amostra);
-            await _Db.SaveChangesAsync();
-        }
-            
-        public async Task DeleteAsync(Amostra amostra)
-        {
-            //_Db.Amostras.Attach(amostra);
-            //_Db.Entry(amostra).State = EntityState.Deleted;
-            
-            _Db.Amostras.Remove(amostra);
-            await _Db.SaveChangesAsync();
-        }
+    public async Task DeleteAsync(int id)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        await db.Amostras.Where(a => a.Id == id).ExecuteDeleteAsync();
     }
 }

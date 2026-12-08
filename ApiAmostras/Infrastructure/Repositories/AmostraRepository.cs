@@ -1,88 +1,76 @@
-﻿using ApiAmostras.Domain.Interfaces;
+using Amostras.Shared;
+using ApiAmostras.Domain.Interfaces;
 using ApiAmostras.Domain.Model;
 using Microsoft.EntityFrameworkCore;
 using static ApiAmostras.Services.ServicoResposta;
 
-namespace ApiAmostras.Infrastructure.Repositories
-{            
-    public class AmostraRepository : IAmostraRepository
+namespace ApiAmostras.Infrastructure.Repositories;
+
+public class AmostraRepository(ApplicationDbContext db) : IAmostraRepository
+{
+    public async Task<IEnumerable<Amostra>> GetAllAsync() =>
+        await db.Amostras.AsNoTracking().ToListAsync();
+
+    public Task<Amostra?> GetIdAsync(int id) =>
+        db.Amostras.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
+
+    public async Task<RespostaGeral> CreateAsync(Amostra amostra)
     {
-        private readonly ApplicationDbContext _Db;
-        public AmostraRepository(ApplicationDbContext Db)
-        {
-            _Db = Db;
-        }
-        
-        public async Task<IEnumerable<Amostra>> GetAllAsync()
-        {
-            IEnumerable<Amostra> amostras = Enumerable.Empty<Amostra>();
-            amostras = await _Db.Amostras.ToListAsync();
-            return amostras;
-        }       
+        db.Amostras.Add(amostra);
+        return await SalvarAsync("Registro inserido.");
+    }
 
-        public async Task<Amostra?> GetIdAsync(int id)
+    public async Task<RespostaGeral> UpdateAsync(Amostra amostra)
+    {
+        var atual = await db.Amostras.FindAsync(amostra.Id);
+        if (atual is null)
         {
-            return await _Db.Amostras.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
+            return AmostraInexistente();
         }
 
-        public async Task<RespostaGeral> CreateAsync(Amostra amostra)
+        if (!atual.Versao.AsSpan().SequenceEqual(amostra.Versao))
         {
-            var existeStatus = _Db.Status.Find(amostra.StatusId);
-            if (existeStatus == null)
-                return new RespostaGeral(false, "Status não encontrado.");
-
-            await _Db.Amostras.AddAsync(amostra);
-            var result = await _Db.SaveChangesAsync();
-            // Verifica se o registro foi inserido com sucesso
-            if (result <= 0)
-                return new RespostaGeral(false, "Erro ao inserir amostra.");
-
-            // Retorna sucesso se o registro foi gerado
-            return new RespostaGeral(true, "Registro inserido.");            
+            return VersaoDesatualizada();
         }
 
-        public async Task<RespostaGeral> UpdateAsync(Amostra amostra)
-        {          
+        db.Entry(atual).Property(a => a.Versao).OriginalValue = amostra.Versao;
+        atual.Codigo = amostra.Codigo;
+        atual.Descricao = amostra.Descricao;
+        atual.DataRecebimento = amostra.DataRecebimento;
+        atual.StatusId = amostra.StatusId;
+        return await SalvarAsync("Registro atualizado.");
+    }
 
-            var existeAmostra = await GetIdAsync(amostra.Id);
-            // Verifica se a amostra existe
-            if (existeAmostra != null)
-            {
-                var existeStatus = _Db.Status.Find(amostra.StatusId);
-                if (existeStatus != null)
-                {
-                    existeAmostra.Descricao = amostra.Descricao;
-                    existeAmostra.Codigo = amostra.Codigo;
-                    existeAmostra.StatusId = amostra.StatusId;
-                    existeAmostra.DataRecebimento = amostra.DataRecebimento;
-                    _Db.Amostras.Update(amostra);
-                    var result = await _Db.SaveChangesAsync();
+    public async Task<RespostaGeral> DeleteAsync(int id)
+    {
+        var removidos = await db.Amostras.Where(a => a.Id == id).ExecuteDeleteAsync();
+        return removidos == 0 ? AmostraInexistente() : new(true, "Registro excluído.");
+    }
 
-                    // Verifica se o registro foi atualizado com sucesso
-                    if (result <= 0)
-                        return new RespostaGeral(false, "Erro ao atualizar registro.");
-
-                    // Retorna sucesso se o registro foi atualizado
-                    return new RespostaGeral(true, "Registro atualizado.");
-                }
-               else
-                {
-                    return new RespostaGeral(false, "Status não encontrado.");
-                }
-                   
-            }
-            return new RespostaGeral(false, "Registro inexistente.");
-        }
-            
-        public async Task<RespostaGeral> DeleteAsync(Amostra amostra)
+    private async Task<RespostaGeral> SalvarAsync(string mensagem)
+    {
+        try
         {
-            _Db.Amostras.Remove(amostra);
-            var result = await _Db.SaveChangesAsync();
-            if (result <= 0)
-                return new RespostaGeral(false, "Erro ao atualizar amostra.");
-
-            // Retorna sucesso se o registro foi removido
-            return new RespostaGeral(true, "Registro excluído.");
+            await db.SaveChangesAsync();
+            return new(true, mensagem);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return VersaoDesatualizada();
+        }
+        catch (DbUpdateException ex) when (SqlServerErrors.IsDuplicate(ex))
+        {
+            return new(false, "Já existe uma amostra com o código informado.", ErroOperacao.Conflito);
+        }
+        catch (DbUpdateException ex) when (SqlServerErrors.IsStatusReference(ex))
+        {
+            return new(false, "O status informado não existe.", ErroOperacao.Invalido);
         }
     }
+
+    private static RespostaGeral VersaoDesatualizada() =>
+        new(false, "O registro mudou. Consulte a versão atual antes de salvar.", ErroOperacao.Conflito);
+
+    private static RespostaGeral AmostraInexistente() =>
+        new(false, "Amostra inexistente.", ErroOperacao.Inexistente);
 }

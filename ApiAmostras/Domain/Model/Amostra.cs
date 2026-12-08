@@ -9,7 +9,11 @@ namespace ApiAmostras.Domain.Model
         [Key]
         public int Id { get; set; }
 
+        [Timestamp]
+        public byte[] Versao { get; set; } = [];
+
         [MinLength(7, ErrorMessage = "O código da amostra deve ter 7 caracteres")]
+        [MaxLength(450, ErrorMessage = "O código da amostra deve ter no máximo 450 caracteres")]
         [RegularExpression(@"^[A-Z0-9]+$", ErrorMessage = "O código da amostra deve conter apenas letras maiúsculas e números")]      
         public string Codigo { get; set; } = null!;
 
@@ -21,7 +25,6 @@ namespace ApiAmostras.Domain.Model
         [DisplayFormat(DataFormatString = "{0:d}")]
         public DateTime DataRecebimento { get; set; } = DateTime.Now;
 
-        [ForeignKey("Status")]
         public int StatusId { get; set; }
         
       

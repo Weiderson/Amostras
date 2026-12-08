@@ -10,5 +10,8 @@ namespace ApiAmostras.Application.DTOs
         [Required]
         [DataType(DataType.Password)]
         public string Password { get; set; } = string.Empty;
+
+        [StringLength(16, ErrorMessage = "O código do autenticador é inválido.")]
+        public string? CodigoAutenticador { get; set; }
     }
 }

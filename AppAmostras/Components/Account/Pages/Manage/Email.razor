@@ -6,19 +6,25 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
 @using AppAmostras.Data
+@using Amostras.Shared
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IEmailSender<ApplicationUser> EmailSender
+@inject IWebHostEnvironment Environment
 @inject IdentityUserAccessor UserAccessor
 @inject NavigationManager NavigationManager
 
-<PageTitle>Manage email</PageTitle>
+<PageTitle>Gerenciar e-mail</PageTitle>
 
-<h3>Manage email</h3>
+<h3>Gerenciar e-mail</h3>
 
-<StatusMessage Message="@message"/>
 <div class="row">
     <div class="col-md-6">
+        <StatusMessage Message="@message" />
+        @if (linkDesenvolvimento is not null)
+        {
+            <p><a href="@linkDesenvolvimento">Confirmar o novo e-mail</a></p>
+        }
         <form @onsubmit="OnSendEmailVerificationAsync" @formname="send-verification" id="send-verification-form" method="post">
             <AntiforgeryToken />
         </form>
@@ -28,33 +34,34 @@
             @if (isEmailConfirmed)
             {
                 <div class="form-floating mb-3 input-group">
-                    <input type="text" value="@email" class="form-control" placeholder="Please enter your email." disabled />
+                    <input type="text" value="@email" class="form-control" placeholder="Informe seu e-mail." disabled />
                     <div class="input-group-append">
                         <span class="h-100 input-group-text text-success font-weight-bold">✓</span>
                     </div>
-                    <label for="email" class="form-label">Email</label>
+                    <label for="email" class="form-label">E-mail</label>
                 </div>
             }
             else
             {
                 <div class="form-floating mb-3">
-                    <input type="text" value="@email" class="form-control" placeholder="Please enter your email." disabled />
-                    <label for="email" class="form-label">Email</label>
-                    <button type="submit" class="btn btn-link" form="send-verification-form">Send verification email</button>
+                    <input type="text" value="@email" class="form-control" placeholder="Informe seu e-mail." disabled />
+                    <label for="email" class="form-label">E-mail</label>
+                    <button type="submit" class="btn btn-link" form="send-verification-form">Enviar confirmação por e-mail</button>
                 </div>
             }
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.NewEmail" class="form-control" autocomplete="email" aria-required="true" placeholder="Please enter new email." />
-                <label for="new-email" class="form-label">New email</label>
+                <InputText @bind-Value="Input.NewEmail" class="form-control" autocomplete="email" aria-required="true" placeholder="Informe o novo e-mail." />
+                <label for="new-email" class="form-label">Novo e-mail</label>
                 <ValidationMessage For="() => Input.NewEmail" class="text-danger" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Change email</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Atualizar</button>
         </EditForm>
     </div>
 </div>
 
 @code {
     private string? message;
+    private string? linkDesenvolvimento;
     private ApplicationUser user = default!;
     private string? email;
     private bool isEmailConfirmed;
@@ -76,9 +83,19 @@
 
     private async Task OnValidSubmitAsync()
     {
-        if (Input.NewEmail is null || Input.NewEmail == email)
+        linkDesenvolvimento = null;
+        if (Input.NewEmail is null || string.Equals(Input.NewEmail, email, StringComparison.OrdinalIgnoreCase))
         {
-            message = "Your email is unchanged.";
+            message = "Seu e-mail continua o mesmo.";
+            return;
+        }
+
+        var contaComEmail = await UserManager.FindByEmailAsync(Input.NewEmail);
+        var contaComNome = await UserManager.FindByNameAsync(Input.NewEmail);
+        if ((contaComEmail is not null && contaComEmail.Id != user.Id) ||
+            (contaComNome is not null && contaComNome.Id != user.Id))
+        {
+            message = $"Erro: {ErrosDeConta.EmailJaCadastrado}";
             return;
         }
 
@@ -91,11 +108,24 @@
 
         await EmailSender.SendConfirmationLinkAsync(user, Input.NewEmail, HtmlEncoder.Default.Encode(callbackUrl));
 
-        message = "Confirmation link to change email sent. Please check your email.";
+        if (Environment.IsDevelopment() && EmailSender is DevelopmentEmailSender<ApplicationUser>)
+        {
+            linkDesenvolvimento = callbackUrl;
+            message = "Confirme o novo e-mail pelo link abaixo.";
+            return;
+        }
+
+        message = "Enviamos um link de confirmação para o novo e-mail.";
     }
 
     private async Task OnSendEmailVerificationAsync()
     {
+        if (EmailSender is DevelopmentEmailSender<ApplicationUser>)
+        {
+            message = "Erro: o envio de e-mail precisa ser configurado neste ambiente.";
+            return;
+        }
+
         if (email is null)
         {
             return;
@@ -110,14 +140,14 @@
 
         await EmailSender.SendConfirmationLinkAsync(user, email, HtmlEncoder.Default.Encode(callbackUrl));
 
-        message = "Verification email sent. Please check your email.";
+        message = "Confira sua caixa de entrada para confirmar o e-mail.";
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [EmailAddress]
-        [Display(Name = "New email")]
+        [Required(ErrorMessage = "Preencha o campo {0}.")]
+        [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+        [Display(Name = "Novo e-mail")]
         public string? NewEmail { get; set; }
     }
 }

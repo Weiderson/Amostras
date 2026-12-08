@@ -9,14 +9,14 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<LoginWithRecoveryCode> Logger
 
-<PageTitle>Recovery code verification</PageTitle>
+<PageTitle>Verificação por código de recuperação</PageTitle>
 
-<h1>Recovery code verification</h1>
+<h1>Verificação por código de recuperação</h1>
 <hr />
 <StatusMessage Message="@message" />
 <p>
-    You have requested to log in with a recovery code. This login will not be remembered until you provide
-    an authenticator app code at log in or disable 2FA and log in again.
+    Você está entrando com um código de recuperação. O dispositivo só será lembrado quando você informar
+    um código do aplicativo autenticador ou desativar a autenticação em duas etapas e entrar novamente.
 </p>
 <div class="row">
     <div class="col-md-4">
@@ -24,11 +24,11 @@
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.RecoveryCode" class="form-control" autocomplete="off" placeholder="RecoveryCode" />
-                <label for="recovery-code" class="form-label">Recovery Code</label>
+                <InputText @bind-Value="Input.RecoveryCode" class="form-control" autocomplete="off" placeholder="Código de recuperação" />
+                <label for="recovery-code" class="form-label">Código de recuperação</label>
                 <ValidationMessage For="() => Input.RecoveryCode" class="text-danger" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Entrar</button>
         </EditForm>
     </div>
 </div>
@@ -45,9 +45,9 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // Ensure the user has gone through the username & password screen first
+        // Verifica se a etapa de e-mail e senha foi concluída.
         user = await SignInManager.GetTwoFactorAuthenticationUserAsync() ??
-            throw new InvalidOperationException("Unable to load two-factor authentication user.");
+            throw new InvalidOperationException("Não foi possível carregar a conta para a autenticação em duas etapas.");
     }
 
     private async Task OnValidSubmitAsync()
@@ -60,26 +60,26 @@
 
         if (result.Succeeded)
         {
-            Logger.LogInformation("User with ID '{UserId}' logged in with a recovery code.", userId);
+            Logger.LogInformation("Usuário '{UserId}' entrou com um código de recuperação.", userId);
             RedirectManager.RedirectTo(ReturnUrl);
         }
         else if (result.IsLockedOut)
         {
-            Logger.LogWarning("User account locked out.");
+            Logger.LogWarning("Conta bloqueada.");
             RedirectManager.RedirectTo("Account/Lockout");
         }
         else
         {
-            Logger.LogWarning("Invalid recovery code entered for user with ID '{UserId}' ", userId);
-            message = "Error: Invalid recovery code entered.";
+            Logger.LogWarning("Código de recuperação inválido para o usuário '{UserId}'.", userId);
+            message = "Erro: código de recuperação inválido.";
         }
     }
 
     private sealed class InputModel
     {
-        [Required]
+        [Required(ErrorMessage = "Preencha o campo {0}.")]
         [DataType(DataType.Text)]
-        [Display(Name = "Recovery Code")]
+        [Display(Name = "Código de recuperação")]
         public string RecoveryCode { get; set; } = "";
     }
 }

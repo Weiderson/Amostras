@@ -8,6 +8,6 @@ namespace AppAmostras.Repositories
         Task<Status?> GetIdAsync(int Id);
         Task CreateAsync(Status status);
         Task UpdateAsync(Status status);
-        Task DeleteAsync(Status status);
+        Task<bool> DeleteAsync(int id);
     }
 }

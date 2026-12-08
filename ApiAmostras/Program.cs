@@ -1,5 +1,7 @@
-﻿using ApiAmostras.Application.Swagger;
+﻿using Amostras.Shared;
+using ApiAmostras.Application.Swagger;
 using ApiAmostras.Domain.Interfaces;
+using ApiAmostras.Domain.Model;
 using ApiAmostras.Infrastructure;
 using ApiAmostras.Infrastructure.Repositories;
 using Asp.Versioning;
@@ -12,10 +14,12 @@ using Microsoft.IdentityModel.Tokens;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.ComponentModel;
 using System.Reflection;
-using System.Text;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+var jwt = JwtSettings.Load(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton(jwt);
+builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddApiVersioning(options =>
@@ -29,7 +33,6 @@ builder.Services.AddApiVersioning(options =>
     options.GroupNameFormat = "'v'VVV";
     options.SubstituteApiVersionInUrl = true;
 });
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 builder.Services.AddControllersWithViews();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -48,9 +51,18 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod();
         });
 });
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+    {
+        options.SignIn.RequireConfirmedAccount = true;
+        options.User.RequireUniqueEmail = true;
+    })
+       .AddRoles<IdentityRole>()
        .AddEntityFrameworkStores<ApplicationDbContext>()
+       .AddErrorDescriber<ErrosDeConta>()
+       .AddUserStore<ContaComEmailUnico<ApplicationUser, ApplicationDbContext>>()
+       .AddSignInManager()
        .AddDefaultTokenProviders();
+builder.Services.AddAmostrasEmail<ApplicationUser>(builder.Configuration, builder.Environment);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IAmostraRepository, AmostraRepository>();
@@ -59,25 +71,24 @@ builder.Services.AddScoped<IUsuarioContaRepository, UsuarioContaRepository>();
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddAuthentication(options =>
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-}
-).AddJwtBearer(options =>
-{
+    options.Events = new JwtBearerEvents { OnTokenValidated = SessaoJwt.ValidarAsync };
     options.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = false,
-        ValidateAudience = false,
+        ValidateIssuer = true,
+        ValidIssuer = jwt.Issuer,
+        ValidateAudience = true,
+        ValidAudience = jwt.Audience,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])),
+        IssuerSigningKey = jwt.Key,
         ClockSkew = TimeSpan.Zero
     };
 });
 
 var app = builder.Build();
+app.UseExceptionHandler();
 var versionDescriptionProvider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
 if (app.Environment.IsDevelopment() || app.Environment.IsProduction())
 {

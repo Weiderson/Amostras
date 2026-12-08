@@ -1,9 +1,9 @@
-﻿@if (!string.IsNullOrEmpty(DisplayMessage))
+@if (DisplayMessage is { Length: > 0 } mensagem)
 {
-    var statusMessageClass = DisplayMessage.StartsWith("Error") ? "danger" : "success";
-    <div class="alert alert-@statusMessageClass" role="alert">
-        @DisplayMessage
-    </div>
+    var erro = mensagem.StartsWith("Erro:", StringComparison.Ordinal) ||
+        mensagem.StartsWith("Error:", StringComparison.Ordinal);
+    var texto = erro ? mensagem[(mensagem.IndexOf(':') + 1)..].TrimStart() : mensagem;
+    <Aviso Mensagem="@texto" Cor="@(erro ? "danger" : "success")" />
 }
 
 @code {

@@ -1,78 +1,152 @@
-﻿using ApiAmostras.Application.DTOs;
+using Amostras.Shared;
+using ApiAmostras.Application.DTOs;
 using ApiAmostras.Domain.Interfaces;
 using ApiAmostras.Domain.Model;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using static ApiAmostras.Services.ServicoResposta;
-namespace ApiAmostras.Infrastructure.Repositories
+
+namespace ApiAmostras.Infrastructure.Repositories;
+
+internal sealed class UsuarioContaRepository(
+    UserManager<ApplicationUser> userManager,
+    SignInManager<ApplicationUser> signInManager,
+    IEmailSender<ApplicationUser> emailSender,
+    JwtSettings jwt) : IUsuarioContaRepository
 {
-   public class UsuarioContaRepository(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, IConfiguration config) : IUsuarioContaRepository
+    public async Task<(RespostaGeral Resposta, string? LinkDesenvolvimento)> CreateAccount(
+        Usuario usuario, Func<string, string, string> gerarLink)
     {
-    
-        public async Task<RespostaGeral> CreateAccount(Usuario usuario)
+        var user = await userManager.FindByEmailAsync(usuario.Email);
+        if (user is null)
         {
-            if (usuario is null) return 
-                    new RespostaGeral(false, "Informações vazias");
-            var newUser = new ApplicationUser()
+            user = new ApplicationUser { UserName = usuario.Email, Email = usuario.Email };
+            var criado = await userManager.CreateAsync(user, usuario.Password);
+            if (!criado.Succeeded)
             {
-                UserName = usuario.Email,
-                Email = usuario.Email,
-                PasswordHash = usuario.Password,            
-                EmailConfirmed = true
-            };
-            var user = await userManager.FindByEmailAsync(newUser.Email);
-            if (user is not null) 
-                return new RespostaGeral(false, "Usuário já existe");
-
-            var createUser = await userManager.CreateAsync(newUser!, usuario.Password);
-            if (!createUser.Succeeded) 
-                return new RespostaGeral(false, "Ocorreu algum erro...");
-
-            return new RespostaGeral(true, "Usuário Criado");
-            
+                var erro = criado.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
+                    or nameof(IdentityErrorDescriber.DuplicateUserName))
+                    ? ErroOperacao.Conflito
+                    : ErroOperacao.Invalido;
+                return (new(false, string.Join(" ", criado.Errors.Select(e => e.Description).Distinct()), erro), null);
+            }
+        }
+        else
+        {
+            return (new(false, ErrosDeConta.EmailJaCadastrado, ErroOperacao.Conflito), null);
         }
 
-        public async Task<RespostaLogin> LoginAccount(LoginDTO loginDTO)
+        return await EnviarConfirmacaoAsync(user, usuario.Email, gerarLink);
+    }
+
+    public async Task<(RespostaGeral Resposta, string? LinkDesenvolvimento)> ReenviarConfirmacaoAsync(
+        LoginDTO dados, Func<string, string, string> gerarLink)
+    {
+        var user = await userManager.FindByEmailAsync(dados.Email);
+        if (user is null || await userManager.IsEmailConfirmedAsync(user) ||
+            !await PodeReenviarAsync(user, dados.Password))
         {
-            if (loginDTO == null)
-                return new RespostaLogin(false, null!, "Dados vazios");
-
-            var getUser = await userManager.FindByEmailAsync(loginDTO.Email);
-            if (getUser is null)
-                return new RespostaLogin(false, null!, "Usuario não existente");
-
-            bool checkUserPasswords = await userManager.CheckPasswordAsync(getUser, loginDTO.Password);
-            if (!checkUserPasswords)
-                return new RespostaLogin(false, null!, "Email/Senha inválido");
-
-            //var getUserRole = await userManager.GetRolesAsync(getUser);
-            var usuarioSessao = new UsuarioSessao(getUser.Id, getUser.UserName, getUser.Email, "");
-            string token = GenerateToken(usuarioSessao);
-            return new RespostaLogin(true, token!, "Entrada completa");
+            return (new(false, "Cadastro pendente não encontrado ou credenciais inválidas.", ErroOperacao.Invalido), null);
         }
 
-        private string GenerateToken(UsuarioSessao user)
+        return await EnviarConfirmacaoAsync(user, dados.Email, gerarLink);
+    }
+
+    private async Task<(RespostaGeral Resposta, string? LinkDesenvolvimento)> EnviarConfirmacaoAsync(
+        ApplicationUser user, string email, Func<string, string, string> gerarLink)
+    {
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        var link = gerarLink(user.Id, WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)));
+        await emailSender.SendConfirmationLinkAsync(user, email, link);
+        var desenvolvimento = emailSender is DevelopmentEmailSender<ApplicationUser> ? link : null;
+        return (new(true, "Confirme seu e-mail para entrar."), desenvolvimento);
+    }
+
+    private async Task<bool> PodeReenviarAsync(ApplicationUser user, string password)
+    {
+        if (await userManager.IsLockedOutAsync(user))
         {
-            var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));
-            var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-            var userClaims = new[]
+            return false;
+        }
+
+        if (!await userManager.CheckPasswordAsync(user, password))
+        {
+            await userManager.AccessFailedAsync(user);
+            return false;
+        }
+
+        return (await userManager.ResetAccessFailedCountAsync(user)).Succeeded;
+    }
+
+    public async Task<bool> ConfirmarEmailAsync(string userId, string code)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return false;
+        }
+
+        return CodigoDeConta.TentarDecodificar(code, out var token) &&
+            (await userManager.ConfirmEmailAsync(user, token)).Succeeded;
+    }
+
+    public async Task<RespostaLogin> LoginAccount(LoginDTO dados)
+    {
+        var user = await userManager.FindByEmailAsync(dados.Email);
+        if (user is null || !(await signInManager.CheckPasswordSignInAsync(user, dados.Password, lockoutOnFailure: true)).Succeeded)
+        {
+            return new(false, null, "Credenciais inválidas ou e-mail pendente de confirmação.");
+        }
+
+        if (user.TwoFactorEnabled)
+        {
+            if (string.IsNullOrWhiteSpace(dados.CodigoAutenticador))
             {
-                new Claim(ClaimTypes.NameIdentifier, user.Id),
-                new Claim(ClaimTypes.Name, user.Name),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Role)
-            };
-            var token = new JwtSecurityToken(
-                issuer: config["Jwt:Issuer"],
-                audience: config["Jwt:Audience"],
-                claims: userClaims,
-                expires: DateTime.Now.AddDays(1),
-                signingCredentials: credentials
-                );
-            return new JwtSecurityTokenHandler().WriteToken(token);
+                return new(false, null, "Informe o código do aplicativo autenticador.") { RequerSegundoFator = true };
+            }
+
+            var codigo = dados.CodigoAutenticador.Replace(" ", "").Replace("-", "");
+            if (!await userManager.VerifyTwoFactorTokenAsync(user, userManager.Options.Tokens.AuthenticatorTokenProvider, codigo))
+            {
+                await userManager.AccessFailedAsync(user);
+                return new(false, null, "Código do autenticador inválido.") { RequerSegundoFator = true };
+            }
+
+            if (!(await userManager.ResetAccessFailedCountAsync(user)).Succeeded)
+            {
+                return new(false, null, "Não foi possível concluir a autenticação. Tente novamente.");
+            }
         }
+
+        var versao = SessaoJwt.Versao(user);
+        if (versao is null)
+        {
+            return new(false, null, "Não foi possível iniciar uma sessão para esta conta.");
+        }
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id),
+            new(SessaoJwt.ClaimVersao, versao),
+            new(ClaimTypes.Name, user.UserName ?? user.Id)
+        };
+
+        if (user.Email is not null)
+        {
+            claims.Add(new(ClaimTypes.Email, user.Email));
+        }
+
+        var token = new JwtSecurityToken(
+            issuer: jwt.Issuer,
+            audience: jwt.Audience,
+            claims: claims,
+            expires: DateTime.UtcNow.AddDays(1),
+            signingCredentials: new SigningCredentials(jwt.Key, SecurityAlgorithms.HmacSha256));
+
+        return new(true, new JwtSecurityTokenHandler().WriteToken(token), "Entrada completa.");
     }
 }
